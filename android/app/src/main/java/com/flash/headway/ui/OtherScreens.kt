@@ -89,6 +89,7 @@ import com.flash.headway.engine.bandAt
 import com.flash.headway.engine.Dir
 import com.flash.headway.engine.WalkSpeed
 import com.flash.headway.engine.lineDirKey
+import com.flash.headway.ui.theme.HwShape
 import com.flash.headway.ui.theme.HwType
 import com.flash.headway.ui.theme.LocalHw
 import java.time.Instant
@@ -193,7 +194,7 @@ private fun LineCard(
             listOf(Dir.FWD to b, Dir.REV to a).filter { (_, end) -> end != board.station }.forEach { (dir, end) ->
                 val key = lineDirKey(route, dir)
                 val dirTitle = "Towards ${Network.name(end)}"
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(dirTitle, style = HwType.subheadStrong, color = hw.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val tick = rememberTick(now, 10_000)
@@ -217,9 +218,9 @@ private fun LineCard(
             enter = androidx.compose.animation.expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + androidx.compose.animation.fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
             exit = androidx.compose.animation.shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + androidx.compose.animation.fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("${Network.name(a)} to ${Network.name(b)}$extra", style = HwType.footnote, color = hw.sub)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row {
                     Text("From", style = HwType.footnote, color = hw.sub, modifier = Modifier.weight(1f))
                     Text("First", style = HwType.footnote, color = hw.sub, modifier = Modifier.padding(end = 18.dp))
@@ -296,7 +297,7 @@ fun LineDelaySheet(title: String, value: Int, onChange: (Int) -> Unit, onDismiss
     HwSheet(onDismiss = onDismiss) { _ ->
         Column(
             Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Delay", style = HwType.headline, color = hw.text)
@@ -304,11 +305,11 @@ fun LineDelaySheet(title: String, value: Int, onChange: (Int) -> Unit, onDismiss
             }
             Column(
                 Modifier.fillMaxWidth().clip(CardShape).background(hw.card).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(delayText(value), style = HwType.title, color = tone)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StepButton(Icons.Rounded.Remove, "1 min earlier", enabled = value > -com.flash.headway.app.DELAY_MAX) { onChange(value - 1) }
                     DelaySlider(value, tone, onChange, Modifier.weight(1f))
                     StepButton(Icons.Rounded.Add, "1 min later", enabled = value < com.flash.headway.app.DELAY_MAX) { onChange(value + 1) }
@@ -474,7 +475,7 @@ fun ColumnScope.SettingsScreen(
         enter = androidx.compose.animation.expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + androidx.compose.animation.fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
         exit = androidx.compose.animation.shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + androidx.compose.animation.fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
     ) {
-      Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingsCard {
             Text("Mock time", style = HwType.body, color = hw.text)
             Segmented(
@@ -552,7 +553,7 @@ private fun MetroCardSettings() {
 private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.autoStagger().fillMaxWidth().clip(CardShape).background(LocalHw.current.card).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
 }
@@ -590,14 +591,14 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
 private fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     val hw = LocalHw.current
     Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).background(hw.fill).padding(2.dp),
+        Modifier.clip(HwShape.medium).background(hw.fill).padding(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(40.dp, 32.dp).clip(RoundedCornerShape(8.dp)).press(onClick = onMinus), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp, 32.dp).clip(HwShape.small).press(onClick = onMinus), contentAlignment = Alignment.Center) {
             Text("−", style = HwType.section.copy(fontWeight = FontWeight.Normal), color = hw.text)
         }
         Text(value, style = HwType.subheadStrong, color = hw.text, modifier = Modifier.padding(horizontal = 8.dp))
-        Box(Modifier.size(40.dp, 32.dp).clip(RoundedCornerShape(8.dp)).press(onClick = onPlus), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp, 32.dp).clip(HwShape.small).press(onClick = onPlus), contentAlignment = Alignment.Center) {
             Text("+", style = HwType.section.copy(fontWeight = FontWeight.Normal), color = hw.text)
         }
     }
@@ -609,19 +610,19 @@ private fun androidx.compose.foundation.layout.RowScope.ThemeOption(label: Strin
     Column(
         Modifier.weight(1f).press(scaleTo = 0.97f, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(64.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(HwShape.large)
                 .background(background)
-                .border(if (on) 2.5.dp else 0.5.dp, if (on) hw.tint else hw.sep, RoundedCornerShape(14.dp))
+                .border(if (on) 2.5.dp else 0.5.dp, if (on) hw.tint else hw.sep, HwShape.large)
                 .padding(8.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            Box(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(7.dp)).background(bar))
+            Box(Modifier.fillMaxWidth().height(22.dp).clip(HwShape.small).background(bar))
         }
         Text(
             label,

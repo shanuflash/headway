@@ -110,6 +110,7 @@ import com.flash.headway.engine.RouteDeparture
 import com.flash.headway.engine.routeGroup
 import com.flash.headway.engine.Feed
 import com.flash.headway.engine.activeNotices
+import com.flash.headway.ui.theme.HwShape
 import com.flash.headway.ui.theme.HwType
 import com.flash.headway.ui.theme.LocalHw
 import androidx.compose.runtime.snapshotFlow
@@ -226,7 +227,7 @@ fun LazyListScope.routesScreen(
     update: HeadwayViewModel.UpdateState? = null,
 ) {
     item(key = "top", contentType = "top") {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             LargeTitle("Routes")
             SearchBarButton("Search stations", actions.look)
             // In this column a hidden banner takes no space (a lazy item would leave a gap).
@@ -240,7 +241,7 @@ fun LazyListScope.routesScreen(
     if (preview != null) item(key = "preview", contentType = "card") { Box(travelModifier()) { RouteCard(preview, prefs, now, actions, isPreview = true) } }
     if (statuses == null) return
     if (statuses.isEmpty() && preview == null) {
-        item(key = "empty", contentType = "empty") { Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { EmptyRoutes(actions) } }
+        item(key = "empty", contentType = "empty") { Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { EmptyRoutes(actions) } }
         return
     }
     // A reversed card keeps its identity (so it doesn't fade out and back in), unless both
@@ -256,14 +257,14 @@ private fun Notices(feed: Feed?, now: () -> Long) {
     if (notices.isEmpty()) return
     val hw = LocalHw.current
     val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         notices.forEach { n ->
             val (fg, bg) = if (n.level == "info") hw.info to hw.infoBg else hw.warn to hw.warnBg
             val link = n.link
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(HwShape.largeIncreased)
                     .background(bg)
                     .then(
                         if (link != null) {
@@ -591,7 +592,7 @@ private fun RouteCard(s: RouteStatus, prefs: Prefs, now: () -> Long, actions: Ro
                     enter = expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
                     exit = shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         if (multi) {
                             shown.legs?.let { legs ->
                                 TripTimeline(legs, Modifier.padding(horizontal = 20.dp), walk = prefs.walk) { i, leg -> prefs.coachFor(r.id, if (i == 0) null else leg.from) }
@@ -655,23 +656,23 @@ private fun Hero(s: RouteStatus, d: RouteDeparture, i: Int, prefs: Prefs, now: (
     val scheme = MaterialTheme.colorScheme
     val panel by androidx.compose.animation.animateColorAsState(
         when {
-            counting -> scheme.primaryContainer
+            counting -> hw.fill2
             warn -> hw.warnBg
-            else -> hw.hero
+            else -> hw.fill
         },
         MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "panel",
     )
     Column(
-        Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(com.flash.headway.ui.theme.HwShape.extraLarge).background(panel)
-            .press(onClick = onToggle).padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp),
+        Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(com.flash.headway.ui.theme.HwShape.largeIncreased).background(panel)
+            .press(onClick = onToggle).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (label != null) Text(label, style = HwType.subheadStrong, color = if (warn) hw.onWarnBg else hw.sub)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Box(Modifier.weight(1f)) {
                 if (tomorrow) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val lastDep = remember { mutableLongStateOf(d.dep) }
                         val later = d.dep > lastDep.longValue
                         SideEffect { lastDep.longValue = d.dep }
@@ -694,8 +695,8 @@ private fun Hero(s: RouteStatus, d: RouteDeparture, i: Int, prefs: Prefs, now: (
             exit = androidx.compose.animation.shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
         ) {
             Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.NotificationsActive, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
-                Text("Countdown on · leaves ${clock(d.dep)}", style = HwType.subheadStrong, color = scheme.onPrimaryContainer)
+                Icon(Icons.Rounded.NotificationsActive, null, tint = hw.tint, modifier = Modifier.size(18.dp))
+                Text("Countdown on · leaves ${clock(d.dep)}", style = HwType.subheadStrong, color = hw.tint)
             }
         }
         // Leaves sooner than a later train that gets there just as early: say which.
@@ -715,12 +716,12 @@ private fun LineBadges(d: RouteDeparture, platform: String?, coach: Coach?, show
     val hw = LocalHw.current
     val legs = d.legs.orEmpty()
     Column(
-        Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(12.dp)).press(scaleTo = 0.99f, onClick = onToggle),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.padding(horizontal = 20.dp).clip(HwShape.medium).press(scaleTo = 0.99f, onClick = onToggle),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             legs.forEachIndexed { k, leg ->
                 if (k > 0) Text("›", style = HwType.subhead, color = hw.sub)
@@ -842,7 +843,7 @@ private fun WhenPill(plan: PlanTime?, onClick: () -> Unit) {
             .press(onClick = onClick)
             .padding(start = 8.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(Icons.Rounded.Schedule, null, tint = fg, modifier = Modifier.size(18.dp))
         Text(whenText(plan), style = HwType.subheadStrong, color = fg)
@@ -862,7 +863,7 @@ private fun PlanHero(s: RouteStatus, d: RouteDeparture, i: Int) {
     val note = if (!d.hasChange) trainNote(d)?.let { " · $it" }.orEmpty() else ""
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = HwType.subheadStrong, color = hw.sub)
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val lastDep = remember { mutableLongStateOf(d.dep) }
             val later = d.dep > lastDep.longValue
             SideEffect { lastDep.longValue = d.dep }
@@ -922,22 +923,22 @@ private fun TripHero(
     }
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(com.flash.headway.ui.theme.HwShape.extraLarge).background(scheme.primaryContainer)
-            .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 16.dp),
+        Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(com.flash.headway.ui.theme.HwShape.largeIncreased).background(hw.fill2)
+            .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Rounded.NotificationsActive, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
-                Text(label, style = HwType.subheadStrong, color = scheme.onPrimaryContainer)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Rounded.NotificationsActive, null, tint = hw.tint, modifier = Modifier.size(18.dp))
+                Text(label, style = HwType.subheadStrong, color = hw.text)
             }
-            LiveCountdown(target, now, scheme.onPrimaryContainer)
-            lines.forEach { Text(it, style = HwType.subhead, color = scheme.onPrimaryContainer.copy(alpha = 0.85f)) }
+            LiveCountdown(target, now, hw.text)
+            lines.forEach { Text(it, style = HwType.subhead, color = hw.sub) }
             // In case the train to catch is missed: the next way on, and a choice of others.
             if (leg != null) {
                 if (backup != null) {
-                    Text("If missed: ${clock(backup.dep)} · arrives ${clock(backup.arr)}", style = HwType.footnote, color = scheme.onPrimaryContainer.copy(alpha = 0.85f))
+                    Text("If missed: ${clock(backup.dep)} · arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
                 }
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (backup != null) TripPill("Missed it") { onMissed(backup) }

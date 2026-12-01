@@ -107,6 +107,7 @@ import com.flash.headway.engine.lineTerminal
 import com.flash.headway.app.isDirect
 import com.flash.headway.ui.theme.HwColors
 import com.flash.headway.data.Timetable
+import com.flash.headway.ui.theme.HwShape
 import com.flash.headway.ui.theme.HwType
 import com.flash.headway.ui.theme.LocalHw
 import kotlinx.coroutines.delay
@@ -575,7 +576,7 @@ private fun ScreenLazy(state: LazyListState, content: LazyListScope.() -> Unit) 
             contentPadding = WindowInsets.navigationBars.asPaddingValues().let { nav ->
                 PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = nav.calculateBottomPadding() + 132.dp)
             },
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
     }
@@ -597,7 +598,7 @@ private fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) {
                 .padding(top = 14.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 132.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
         }
@@ -682,7 +683,7 @@ private fun Dock(tab: Tab, onTab: (Tab) -> Unit, showFab: Boolean, onAdd: () -> 
                         onAdd()
                     },
                     modifier = Modifier.size(androidx.compose.material3.FloatingToolbarDefaults.ContainerSize).originOf { fabBounds[0] = it },
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                    shape = androidx.compose.foundation.shape.HwShape.largeIncreased,
                     containerColor = hw.tint,
                     contentColor = hw.onTint,
                 ) {

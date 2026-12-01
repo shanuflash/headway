@@ -145,7 +145,7 @@ fun ColumnScope.CardScreen(now: () -> Long) {
         enter = androidx.compose.animation.expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) + androidx.compose.animation.fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
         exit = androidx.compose.animation.shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) + androidx.compose.animation.fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { TripList(trips) }
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { TripList(trips) }
     }
 
     SectionTitle("Top up")

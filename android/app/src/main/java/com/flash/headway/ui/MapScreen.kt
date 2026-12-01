@@ -54,6 +54,7 @@ import com.flash.headway.data.MapLayout
 import com.flash.headway.data.Network
 import com.flash.headway.engine.DestinationGroup
 import com.flash.headway.engine.RouteDeparture
+import com.flash.headway.ui.theme.HwShape
 import com.flash.headway.ui.theme.HwType
 import com.flash.headway.ui.theme.LocalHw
 import androidx.compose.runtime.rememberCoroutineScope
@@ -241,7 +242,7 @@ private fun NetworkMap(onStation: (String) -> Unit) {
                 .clip(com.flash.headway.ui.theme.HwShape.extraLarge)
                 .background(hw.card)
                 .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("Map", style = HwType.sheetTitle.copy(fontSize = 28.sp, lineHeight = 36.sp), color = hw.text)
             Text("Tap a station for departures", style = HwType.footnote, color = hw.sub)
@@ -287,12 +288,12 @@ private fun MapKey() {
     val hw = LocalHw.current
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf(Line.BLUE, Line.GREEN, Line.YELLOW).forEach { line ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(14.dp, 4.dp).clip(CircleShape).background(hw.line(line)))
                 Text(line.label.removeSuffix(" Line"), style = HwType.footnote, color = hw.sub, maxLines = 1)
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(10.dp).clip(CircleShape).border(2.dp, hw.text, CircleShape))
             Text("Interchange", style = HwType.footnote, color = hw.sub, maxLines = 1)
         }
@@ -317,7 +318,7 @@ fun StationSheet(id: String, boards: List<StationBoard>, now: () -> Long, onRout
                 val many = b.group.terminals.size > 1
                 Column(
                     Modifier.fillMaxWidth().clip(CardShape).background(hw.card).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(hw.line(b.group.line)))
@@ -333,7 +334,7 @@ fun StationSheet(id: String, boards: List<StationBoard>, now: () -> Long, onRout
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             b.trains.forEach { (d, to) ->
                                 Column(
-                                    Modifier.weight(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(hw.fill).edge(CircleShape).padding(vertical = 8.dp),
+                                    Modifier.weight(1f).clip(androidx.compose.foundation.shape.HwShape.largeIncreased).background(hw.fill).edge(CircleShape).padding(vertical = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Text(clock(d.dep), style = HwType.subheadStrong.copy(fontFeatureSettings = "tnum"), color = hw.text)

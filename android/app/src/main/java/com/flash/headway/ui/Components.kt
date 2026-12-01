@@ -296,7 +296,7 @@ fun BigCountdown(msLeft: Long, color: Color? = null) {
     Row(
         Modifier.clearAndSetSemantics { contentDescription = spoken },
         verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RollingText(number, HwType.big, if (number == "Now") hw.tint else color ?: hw.text, up)
         // The unit follows the number's colour when one is given (the trip hero sits on its own

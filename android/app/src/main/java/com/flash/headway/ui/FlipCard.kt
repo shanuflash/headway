@@ -43,6 +43,7 @@ import com.flash.headway.app.FLIP_STEP
 import com.flash.headway.app.SavedRoute
 import com.flash.headway.app.flipPeriod
 import com.flash.headway.data.Network
+import com.flash.headway.ui.theme.HwShape
 import com.flash.headway.ui.theme.HwType
 import com.flash.headway.ui.theme.LocalHw
 
@@ -65,7 +66,7 @@ fun FlipCard(
     Column(
         Modifier.fillMaxWidth().clip(CardShape).background(hw.button).animateContentSize(androidx.compose.material3.MaterialTheme.motionScheme.defaultSpatialSpec())
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(hw.tintSoft), contentAlignment = Alignment.Center) {
@@ -89,7 +90,7 @@ fun FlipCard(
         val time = minutesLabel(flip.at)
 
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(hw.fill).padding(6.dp),
+            Modifier.fillMaxWidth().clip(HwShape.large).background(hw.fill).padding(6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -140,12 +141,12 @@ private fun TripRow(active: Boolean, icon: ImageVector, whenText: String, from: 
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (active) Modifier.shadow(2.dp, RoundedCornerShape(12.dp)) else Modifier)
-            .clip(RoundedCornerShape(12.dp))
+            .then(if (active) Modifier.shadow(2.dp, HwShape.medium) else Modifier)
+            .clip(HwShape.medium)
             .background(bg)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             Modifier.size(28.dp).clip(CircleShape).background(if (active) hw.tintSoft else hw.fill2),
@@ -154,14 +155,14 @@ private fun TripRow(active: Boolean, icon: ImageVector, whenText: String, from: 
             Icon(icon, null, tint = if (active) hw.tint else hw.sub, modifier = Modifier.size(17.dp))
         }
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(whenText, style = HwType.caption, color = hw.sub)
                 if (active) {
                     Text(
                         "Now",
                         style = HwType.caption.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                         color = hw.tint,
-                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(hw.tintSoft).padding(horizontal = 6.dp),
+                        modifier = Modifier.clip(HwShape.small).background(hw.tintSoft).padding(horizontal = 6.dp),
                     )
                 }
             }

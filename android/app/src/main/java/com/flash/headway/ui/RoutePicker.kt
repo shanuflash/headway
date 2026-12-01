@@ -74,6 +74,7 @@ import com.flash.headway.data.Line
 import com.flash.headway.data.Network
 import com.flash.headway.engine.directDestinations
 import com.flash.headway.engine.transferDestinations
+import com.flash.headway.ui.theme.HwShape
 import com.flash.headway.ui.theme.HwType
 import com.flash.headway.ui.theme.LocalHw
 import kotlinx.coroutines.launch
@@ -374,7 +375,7 @@ fun RouteMenu(
         )
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(
                 Modifier.fillMaxWidth().clip(CardShape).background(hw.button).padding(16.dp),
@@ -394,8 +395,8 @@ fun RouteMenu(
                 } else {
                     // A trip with changes: where to stand differs train to train.
                     coaches.forEach { c ->
-                        Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(c.label, style = HwType.subheadStrong, color = hw.text)
                                 if (c.sub != null) Text("· ${c.sub}", style = HwType.footnote, color = hw.sub)
                             }

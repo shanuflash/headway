@@ -82,7 +82,7 @@ fun legShort(leg: Leg): String = if (isInter(leg)) "Inter-corridor" else leg.tri
 @Composable
 fun LegsLine(legs: List<Leg>) {
     val hw = LocalHw.current
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 2.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 2.dp)) {
         legs.forEachIndexed { i, leg ->
             if (i > 0) Text("→", style = HwType.subhead, color = hw.sub)
             Box(Modifier.size(8.dp).clip(CircleShape).background(legsBrush(listOf(leg), hw)))
@@ -147,7 +147,7 @@ fun TripTimeline(legs: List<Leg>, modifier: Modifier = Modifier, now: (() -> Lon
                 val spare = ((leg.dep - prev.arr) / MINUTE).toInt() - walkMin
                 val to = legLineName(leg)
                 Segment(walkRail) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.AutoMirrored.Rounded.DirectionsWalk, null, tint = hw.sub, modifier = Modifier.size(18.dp))
                         Text(
                             "Change to $to · $walkMin min walk${if (spare > 0) " · $spare min spare" else ""}",
@@ -269,7 +269,7 @@ fun TrainOptionsSheet(station: String, options: List<com.flash.headway.engine.Ro
         }
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when {
                 options == null -> Footnote("Loading…")
@@ -335,7 +335,7 @@ fun OnTheWaySheet(
                 }
                 Box(Modifier.size(44.dp))
             }
-            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Ready to board in", style = HwType.subheadStrong, color = hw.text, modifier = Modifier.padding(start = 4.dp))
                 Segmented(
                     options = listOf(0 to "Now", 5 to "5 min", 10 to "10 min", 15 to "15 min", 20 to "20 min"),
@@ -355,7 +355,7 @@ fun OnTheWaySheet(
         }
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when {
                 trips == null -> Footnote("Loading…")

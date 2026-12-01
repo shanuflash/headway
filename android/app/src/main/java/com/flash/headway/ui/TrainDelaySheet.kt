@@ -98,7 +98,7 @@ fun TrainDelaySheet(
         }
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (lines.isNotEmpty()) {
                 JourneyDelays(lines, lineDelays, onLineDelay)
@@ -120,7 +120,7 @@ fun TrainDelaySheet(
                         if (d == 0) {
                             Text("On time", style = HwType.title, color = tone)
                         } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("${abs(d)}", style = HwType.title.copy(fontSize = 44.sp, lineHeight = 52.sp), color = tone, modifier = Modifier.alignByBaseline())
                                 Text(if (d > 0) "min late" else "min early", style = HwType.headline, color = tone, modifier = Modifier.alignByBaseline())
                             }
@@ -138,7 +138,7 @@ fun TrainDelaySheet(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StepButton(Icons.Rounded.Remove, "1 min earlier", enabled = d > -DELAY_MAX) { set(d - 1) }
                         DelaySlider(d, tone, ::set, Modifier.weight(1f))
                         StepButton(Icons.Rounded.Add, "1 min later", enabled = d < DELAY_MAX) { set(d + 1) }
@@ -167,7 +167,7 @@ fun TrainDelaySheet(
                                 }
                                 .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(Icons.Rounded.History, null, tint = hw.tint, modifier = Modifier.size(18.dp))
                             Text("Use route delay", style = HwType.subhead.copy(fontWeight = FontWeight.SemiBold), color = hw.tint)
@@ -194,7 +194,7 @@ fun JourneyDelays(lines: List<TripLine>, lineDelays: Map<String, Int>, onLineDel
     val hw = LocalHw.current
     Column(
         Modifier.fillMaxWidth().clip(CardShape).background(hw.button).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             LeadIcon(androidx.compose.material.icons.Icons.Rounded.Schedule, hw.fill2, hw.sub)
@@ -203,7 +203,7 @@ fun JourneyDelays(lines: List<TripLine>, lineDelays: Map<String, Int>, onLineDel
                 Text("Each train uses its line’s delay, on every route", style = HwType.footnote, color = hw.sub)
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             lines.forEach { l -> LineDelayRow(l.name, l.boards, l.colors, lineDelays[l.key] ?: 0) { onLineDelay(l.key, it) } }
         }
     }

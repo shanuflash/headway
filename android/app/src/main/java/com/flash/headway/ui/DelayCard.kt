@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flash.headway.app.DELAY_MAX
+import com.flash.headway.ui.theme.HwShape
 import com.flash.headway.ui.theme.HwType
 import com.flash.headway.ui.theme.LocalHw
 import kotlin.math.abs
@@ -122,7 +123,7 @@ fun DelayCard(routeId: String, delay: Int, preview: suspend (Int) -> DelayPrevie
             if (d == 0) {
                 Text("On time", style = HwType.title, color = tone)
             } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         "${abs(d)}",
                         style = HwType.title.copy(fontSize = 44.sp, lineHeight = 52.sp, letterSpacing = (-1).sp),
@@ -278,7 +279,7 @@ private fun valueAt(x: Float, width: Float, r: Float): Int {
 private fun DelayPreviewRow(p: DelayPreview?, d: Int, tone: Color) {
     val hw = LocalHw.current
     Row(
-        Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).background(hw.fill)
+        Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 52.dp).clip(HwShape.large).background(hw.fill)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -333,7 +334,7 @@ fun LineDelayRow(title: String, sub: String?, colors: List<Color>?, value: Int, 
         },
         label = "line delay tone",
     )
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (colors != null) {
             Box(
                 Modifier.size(10.dp).clip(CircleShape).background(

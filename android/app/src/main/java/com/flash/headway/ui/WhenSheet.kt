@@ -35,6 +35,7 @@ import com.flash.headway.app.PlanMode
 import com.flash.headway.app.PlanTime
 import com.flash.headway.engine.IST
 import com.flash.headway.engine.MINUTE
+import com.flash.headway.ui.theme.HwShape
 import com.flash.headway.ui.theme.HwType
 import com.flash.headway.ui.theme.LocalHw
 import java.time.Instant
@@ -71,7 +72,7 @@ fun WhenSheet(title: String, plan: PlanTime?, onDone: (PlanTime?) -> Unit, onDis
     DisposableEffect(Unit) { onDispose { picker?.dismiss() } }
 
     HwSheet(onDismiss = onDismiss) { close ->
-        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Plan a trip", style = HwType.headline, color = hw.text)
                 Text(title, style = HwType.footnote, color = hw.sub)
@@ -94,7 +95,7 @@ fun WhenSheet(title: String, plan: PlanTime?, onDone: (PlanTime?) -> Unit, onDis
                         Box(
                             Modifier
                                 .height(40.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(HwShape.medium)
                                 .background(hw.fill)
                                 .press {
                                     // In the app's light or dark look, and 12-hour like every time in the app.
