@@ -683,7 +683,7 @@ private fun Dock(tab: Tab, onTab: (Tab) -> Unit, showFab: Boolean, onAdd: () -> 
                         onAdd()
                     },
                     modifier = Modifier.size(androidx.compose.material3.FloatingToolbarDefaults.ContainerSize).originOf { fabBounds[0] = it },
-                    shape = androidx.compose.foundation.shape.HwShape.largeIncreased,
+                    shape = HwShape.largeIncreased,
                     containerColor = hw.tint,
                     contentColor = hw.onTint,
                 ) {

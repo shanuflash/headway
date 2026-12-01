@@ -334,7 +334,7 @@ fun StationSheet(id: String, boards: List<StationBoard>, now: () -> Long, onRout
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             b.trains.forEach { (d, to) ->
                                 Column(
-                                    Modifier.weight(1f).clip(androidx.compose.foundation.shape.HwShape.largeIncreased).background(hw.fill).edge(CircleShape).padding(vertical = 8.dp),
+                                    Modifier.weight(1f).clip(HwShape.largeIncreased).background(hw.fill).edge(CircleShape).padding(vertical = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Text(clock(d.dep), style = HwType.subheadStrong.copy(fontFeatureSettings = "tnum"), color = hw.text)
