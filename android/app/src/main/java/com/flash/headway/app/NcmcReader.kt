@@ -100,6 +100,8 @@ object NcmcReader {
                 log += "log record $rec sw=${sw(r)}"
                 break
             }
+            // The raw log record, for working out fields we don't decode yet (bus routes, stops).
+            log += "log $rec: ${r.copyOfRange(0, r.size - 2).toHex()}"
             val csa = commonServiceArea(r, r.size - 2) ?: continue
             for (k in 0 until 4) {
                 val o = 21 + k * 17

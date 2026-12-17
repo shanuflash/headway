@@ -62,7 +62,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 private sealed interface Read {
     data object Waiting : Read
     data object Reading : Read
-    data class Done(val paise: Long, val at: Long, val trips: List<NcmcReader.Trip> = emptyList()) : Read
+    data class Done(val paise: Long, val at: Long, val trips: List<NcmcReader.Trip> = emptyList(), val log: List<String> = emptyList()) : Read
     data class Failed(val message: String, val log: List<String>) : Read
 }
 
@@ -106,7 +106,7 @@ fun ColumnScope.CardScreen(now: () -> Long) {
                         if (r.balancePaise != null) {
                             val at = System.currentTimeMillis()
                             TopUp.saveBalance(context, r.balancePaise, at)
-                            read = Read.Done(r.balancePaise, at, r.trips)
+                            read = Read.Done(r.balancePaise, at, r.trips, r.log)
                             fresh = true
                         } else {
                             read = Read.Failed(r.error ?: "Couldn't read the card.", r.log)
@@ -245,13 +245,14 @@ private fun BalanceCard(read: Read, fresh: Boolean, listening: Boolean, nfcState
                 Text("Read again", modifier = Modifier.padding(start = 8.dp))
             }
         }
-        if (read is Read.Failed) {
+        val details = (read as? Read.Failed)?.log ?: (read as? Read.Done)?.log.orEmpty()
+        if (details.isNotEmpty()) {
             TextButton(
-                onClick = { if (showLog) clipboard.setText(AnnotatedString(read.log.joinToString("\n"))) else showLog = true },
+                onClick = { clipboard.setText(AnnotatedString(details.joinToString("\n"))); showLog = true },
                 shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.textButtonColors(contentColor = on),
-            ) { Text(if (showLog) "Copy details" else "Show details") }
-            if (showLog) Text(read.log.joinToString("\n"), style = HwType.caption, color = on)
+            ) { Text(if (showLog) "Copied" else "Copy card data") }
+            if (showLog && read is Read.Failed) Text(details.joinToString("\n"), style = HwType.caption, color = on)
         }
     }
 }
