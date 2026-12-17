@@ -274,10 +274,10 @@ private fun TripList(trips: List<NcmcReader.Trip>) {
                 }
                 ListRow {
                     RowText(
-                        (t.station?.let { com.flash.headway.data.Network.name(it) } ?: "Unknown station") + when (t.kind) {
-                            NcmcReader.Kind.ENTRY -> " · in"
-                            NcmcReader.Kind.EXIT -> " · out"
-                            NcmcReader.Kind.PENALTY -> " · penalty"
+                        if (!t.metro) "Bus" else (t.station?.let { com.flash.headway.data.Network.name(it) } ?: "Metro") + when (t.kind) {
+                            NcmcReader.Kind.ENTRY -> " · Entry"
+                            NcmcReader.Kind.EXIT -> " · Exit"
+                            NcmcReader.Kind.PENALTY -> " · Penalty"
                             NcmcReader.Kind.OTHER -> ""
                         },
                         "$day, ${clock(t.at)}",

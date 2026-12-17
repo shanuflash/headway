@@ -15,7 +15,8 @@ import java.util.Calendar
  * times count minutes from the card's effective date (tag 5F25). The card number is never kept or logged.
  */
 object NcmcReader {
-    class Trip(val at: Long, val station: String?, val kind: Kind, val farePaise: Long, val balanceAfterPaise: Long)
+    /** [metro] is false for taps on other NCMC operators' readers, such as MTC buses. */
+    class Trip(val at: Long, val station: String?, val kind: Kind, val farePaise: Long, val balanceAfterPaise: Long, val metro: Boolean = true)
 
     enum class Kind { ENTRY, EXIT, PENALTY, OTHER }
 
@@ -119,8 +120,11 @@ object NcmcReader {
             }
         }
         log += "trips raw=${raws.size}"
+        raws.map { it.operator }.distinct().filter { it != CMRL }.forEach { log += "operator %06X".format(it) }
+        // CMRL readers log IST minutes; bus readers log UTC, so theirs read 5 h 30 min early.
+        fun minutesIst(r: Raw) = if (r.operator == CMRL) r.minutes else r.minutes + 330
         return raws.distinctBy { Triple(it.minutes, it.seq, it.terminal) }
-            .sortedWith(compareByDescending<Raw> { it.minutes }.thenByDescending { it.seq })
+            .sortedWith(compareByDescending<Raw> { minutesIst(it) }.thenByDescending { it.seq })
             .take(10)
             .map { r ->
                 // Amounts are in tenths of a rupee.
@@ -131,11 +135,12 @@ object NcmcReader {
                     else -> Kind.OTHER
                 }
                 Trip(
-                    at = effective + r.minutes * 60_000L,
+                    at = effective + minutesIst(r) * 60_000L,
                     station = if (r.operator == CMRL) CMRL_STATIONS[r.terminal shr 12] else null,
                     kind = kind,
                     farePaise = fare,
                     balanceAfterPaise = r.balBefore * 10L - fare,
+                    metro = r.operator == CMRL,
                 )
             }
     }
