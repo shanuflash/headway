@@ -141,7 +141,8 @@ object NcmcReader {
                     station = if (r.operator == CMRL) CMRL_STATIONS[r.terminal shr 12] else null,
                     kind = kind,
                     farePaise = fare,
-                    balanceAfterPaise = r.balBefore * 10L - fare,
+                    // Bus readers write the balance as BCD tenths (0x03910 = ₹391.0); CMRL writes binary.
+                    balanceAfterPaise = (if (r.operator == CMRL) r.balBefore.toLong() else bcd(r.balBefore)) * 10L - fare,
                     metro = r.operator == CMRL,
                 )
             }
@@ -189,6 +190,12 @@ object NcmcReader {
     }
 
     private fun readRecord(sfi: Int, rec: Int) = byteArrayOf(0x00, 0xB2.toByte(), rec.toByte(), ((sfi shl 3) or 0x04).toByte(), 0x00)
+
+    private fun bcd(v: Int): Long {
+        var out = 0L
+        for (shift in 16 downTo 0 step 4) out = out * 10 + ((v ushr shift) and 0xF).coerceAtMost(9)
+        return out
+    }
 
     private fun u16(b: ByteArray, o: Int) = ((b[o].toInt() and 0xFF) shl 8) or (b[o + 1].toInt() and 0xFF)
 

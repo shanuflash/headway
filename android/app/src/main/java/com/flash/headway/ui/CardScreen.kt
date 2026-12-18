@@ -286,7 +286,7 @@ private fun TripList(trips: List<NcmcReader.Trip>) {
                     )
                     Column(horizontalAlignment = Alignment.End) {
                         if (t.farePaise > 0) Text("−" + rupees(t.farePaise), style = HwType.subheadStrong, color = hw.text)
-                        Text(rupees(t.balanceAfterPaise) + " left", style = HwType.footnote, color = hw.sub)
+                        if (t.balanceAfterPaise >= 0) Text(rupees(t.balanceAfterPaise) + " left", style = HwType.footnote, color = hw.sub)
                     }
                 }
             }
