@@ -16,7 +16,7 @@ import java.util.Calendar
  */
 object NcmcReader {
     /** [metro] is false for taps on other NCMC operators' readers, such as MTC buses. */
-    class Trip(val at: Long, val station: String?, val kind: Kind, val farePaise: Long, val balanceAfterPaise: Long, val metro: Boolean = true)
+    class Trip(val at: Long, val station: String?, val kind: Kind, val farePaise: Long, val balanceAfterPaise: Long, val metro: Boolean = true, val busCode: Int? = null)
 
     enum class Kind { ENTRY, EXIT, PENALTY, OTHER }
 
@@ -94,6 +94,8 @@ object NcmcReader {
     private fun readTrips(iso: IsoDep, gpo: ByteArray, logSfi: Int, logRecords: Int, log: MutableList<String>): List<Trip> {
         val effective = effectiveDate(iso, gpo, log) ?: return emptyList()
         val raws = mutableListOf<Raw>()
+        // Each record's header describes the tap that wrote it; bus readers put a service code at 15..16.
+        val busCodes = mutableMapOf<Pair<Int, Int>, Int>()
         for (rec in 1..logRecords.coerceIn(1, 30)) {
             val r = send(iso, readRecord(logSfi, rec))
             if (!ok(r)) {
@@ -103,6 +105,8 @@ object NcmcReader {
             // The raw log record, for working out fields we don't decode yet (bus routes, stops).
             log += "log $rec: ${r.copyOfRange(0, r.size - 2).toHex()}"
             val csa = commonServiceArea(r, r.size - 2) ?: continue
+            val headerOperator = ((csa[4].toInt() and 0xFF) shl 16) or u16(csa, 5)
+            if (headerOperator != CMRL && headerOperator != 0) busCodes[u24(csa, 10) to u24(csa, 7)] = u16(csa, 15)
             for (k in 0 until 4) {
                 val o = 21 + k * 17
                 val minutes = u24(csa, o + 6)
@@ -144,6 +148,7 @@ object NcmcReader {
                     // Bus readers write the balance as BCD tenths (0x03910 = ₹391.0); CMRL writes binary.
                     balanceAfterPaise = (if (r.operator == CMRL) r.balBefore.toLong() else bcd(r.balBefore)) * 10L - fare,
                     metro = r.operator == CMRL,
+                    busCode = if (r.operator == CMRL) null else busCodes[r.minutes to r.terminal],
                 )
             }
     }

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -51,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.flash.headway.app.BusLabels
 import com.flash.headway.app.NcmcReader
 import com.flash.headway.app.TopUp
 import com.flash.headway.ui.theme.HwType
@@ -263,6 +265,29 @@ private fun TripList(trips: List<NcmcReader.Trip>) {
     val hw = LocalHw.current
     val today = java.time.LocalDate.now(com.flash.headway.engine.IST)
     val dayFormat = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.US)
+    val context = LocalContext.current
+    var labels by remember { mutableStateOf(0) } // bumps to re-read names after one is saved
+    var naming by remember { mutableStateOf<Int?>(null) }
+    naming?.let { code ->
+        var text by remember(code) { mutableStateOf(BusLabels.label(context, code).orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { naming = null },
+            title = { Text("Name this bus") },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(24) },
+                    label = { Text("Route") },
+                    placeholder = { Text("21G") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { BusLabels.setLabel(context, code, text); labels++; naming = null }, enabled = text.isNotBlank()) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { naming = null }) { Text("Cancel") } },
+        )
+    }
     SectionTitle("Recent trips")
     ListCard(
         trips.map { t ->
@@ -273,9 +298,10 @@ private fun TripList(trips: List<NcmcReader.Trip>) {
                     today.minusDays(1) -> "Yesterday"
                     else -> date.format(dayFormat)
                 }
-                ListRow {
+                val busName = if (t.metro) null else labels.let { BusLabels.label(context, t.busCode) }
+                ListRow(onClick = t.busCode?.let { code -> { naming = code } }) {
                     RowText(
-                        if (!t.metro) "Bus" else (t.station?.let { com.flash.headway.data.Network.name(it) } ?: "Metro") + when (t.kind) {
+                        if (!t.metro) busName?.let { "Bus $it" } ?: "Bus" else (t.station?.let { com.flash.headway.data.Network.name(it) } ?: "Metro") + when (t.kind) {
                             NcmcReader.Kind.ENTRY -> " · Entry"
                             NcmcReader.Kind.EXIT -> " · Exit"
                             NcmcReader.Kind.PENALTY -> " · Penalty"
