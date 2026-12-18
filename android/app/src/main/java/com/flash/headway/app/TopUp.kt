@@ -126,6 +126,8 @@ class TopUpActivity : Activity() {
 
 /** Quick Settings tile: one tap to the metro card top-up. */
 class TopUpTile : TileService() {
+    // Android 13 and older only take an Intent here; 14+ uses the PendingIntent overload above.
+    @android.annotation.SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         super.onClick()
         val intent = Intent(this, TopUpActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
