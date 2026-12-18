@@ -16,6 +16,7 @@ object BusLabels {
         0x0252 to "91 AC",
         0x0258 to "91",
         0x0DF8 to "578",
+        0x169F to "MAA2",
     )
 
     fun label(context: Context, code: Int?): String? {
