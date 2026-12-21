@@ -112,10 +112,7 @@ fun DelayCard(routeId: String, delay: Int, preview: suspend (Int) -> DelayPrevie
             Box(Modifier.size(40.dp).clip(CircleShape).background(toneBg), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Schedule, null, tint = tone, modifier = Modifier.size(20.dp))
             }
-            Column {
-                Text("Delay", style = HwType.headline, color = hw.text)
-                Text("Applies to every train on this route", style = HwType.footnote, color = hw.sub)
-            }
+            Text("Delay", style = HwType.headline, color = hw.text)
         }
 
         // The big readout: "3 min late", or "On time".

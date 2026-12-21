@@ -383,15 +383,11 @@ fun RouteMenu(
             ) {
                 Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LeadIcon(Icons.Rounded.Train)
-                    Column(Modifier.weight(1f)) {
-                        Text("Where to board", style = HwType.headline, color = hw.text)
-                        Text("The coach nearest your exit", style = HwType.footnote, color = hw.sub)
-                    }
+                    Text("Where to board", style = HwType.headline, color = hw.text, modifier = Modifier.weight(1f))
                 }
                 val options = listOf<Pair<Coach?, String>>(null to "Any", Coach.FRONT to "Front", Coach.MIDDLE to "Middle", Coach.REAR to "Rear")
                 if (coaches.size <= 1) {
                     Segmented(options = options, selected = coaches.firstOrNull()?.coach, onSelect = { onCoach(null, it) })
-                    Text("Shown on the card.", style = HwType.footnote, color = hw.sub, modifier = Modifier.padding(start = 4.dp))
                 } else {
                     // A trip with changes: where to stand differs train to train.
                     coaches.forEach { c ->
@@ -403,12 +399,11 @@ fun RouteMenu(
                             Segmented(options = options, selected = c.coach, onSelect = { onCoach(c.station, it) })
                         }
                     }
-                    Text("Board the coach nearest your change or exit. Shown at each step of the trip.", style = HwType.footnote, color = hw.sub)
                 }
             }
             if (journeyLines != null) {
                 if (journeyLines.isEmpty()) {
-                    Footnote("Trips with changes use each line’s delay. Set them in Lines.")
+                    Footnote("Set delays for trips with changes in Lines.")
                 } else {
                     JourneyDelays(journeyLines, lineDelays, onLineDelay)
                 }
@@ -419,7 +414,7 @@ fun RouteMenu(
             val danger = hw.danger
             ListCard(
                 listOfNotNull<@Composable () -> Unit>(
-                    { MenuRow(Icons.Rounded.Schedule, "Plan a trip", "Depart at or arrive by a set time", hw.text) { close(onPlan) } },
+                    { MenuRow(Icons.Rounded.Schedule, "Plan a trip", null, hw.text) { close(onPlan) } },
                     // Already first: nothing to move.
                     if (isTop) null else ({ MenuRow(Icons.Rounded.VerticalAlignTop, "Move to top", null, hw.text) { close(onTop) } }),
                     { MenuRow(Icons.Rounded.Delete, "Remove route", null, danger) { close(onRemove) } },

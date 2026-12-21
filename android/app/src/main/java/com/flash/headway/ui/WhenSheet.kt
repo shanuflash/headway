@@ -86,9 +86,7 @@ fun WhenSheet(title: String, plan: PlanTime?, onDone: (PlanTime?) -> Unit, onDis
                     selected = mode,
                     onSelect = { mode = it },
                 )
-                if (mode == WhenMode.NOW) {
-                    Text("Live departures from now.", style = HwType.footnote, color = hw.sub)
-                } else {
+                if (mode != WhenMode.NOW) {
                     Segmented(options = listOf(0 to "Today", 1 to "Tomorrow"), selected = day, onSelect = { day = it })
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (mode == WhenMode.ARRIVE) "Arrive by" else "Depart at", style = HwType.body, color = hw.text, modifier = Modifier.weight(1f))

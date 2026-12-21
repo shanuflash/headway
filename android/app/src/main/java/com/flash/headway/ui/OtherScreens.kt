@@ -323,8 +323,7 @@ fun LineDelaySheet(title: String, value: Int, onChange: (Int) -> Unit, onDismiss
                     )
                 }
             }
-            Footnote("Applies to every train in this direction: route cards, trips, the widget and countdowns.")
-        }
+            }
     }
 }
 
@@ -382,7 +381,7 @@ fun ColumnScope.SettingsScreen(
             onSelect = actions.override,
         )
     }
-    Footnote("Auto follows the calendar and public holidays (today: ${today.reason}). Choose Holiday when CMRL runs a Sunday timetable.")
+    Footnote("Holiday runs the Sunday timetable.")
 
     SectionTitle("Trips")
     SettingsCard {
@@ -394,10 +393,7 @@ fun ColumnScope.SettingsScreen(
         )
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Last-train warning", style = HwType.body, color = hw.text)
-                Text("Shown in the final hour of service", style = HwType.footnote, color = hw.sub)
-            }
+            Text("Last-train warning", style = HwType.body, color = hw.text, modifier = Modifier.weight(1f))
             HwSwitch(prefs.lastWarn, actions.lastWarn, "Last-train warning")
         }
     }
@@ -410,7 +406,6 @@ fun ColumnScope.SettingsScreen(
             onSelect = actions.walk,
         )
     }
-    Footnote("Sets the time to change trains. Fast takes tighter connections.")
 
     if (!notificationsAllowed) {
         SectionTitle("Notifications")
@@ -419,7 +414,7 @@ fun ColumnScope.SettingsScreen(
             rows.add {
                 ListRow(onClick = actions.allowNotifications) {
                     LeadIcon(Icons.Rounded.Notifications)
-                    RowText("Allow notifications", "Required for countdowns", modifier = Modifier.weight(1f))
+                    RowText("Allow notifications", modifier = Modifier.weight(1f))
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = hw.chev, modifier = Modifier.size(20.dp))
                 }
             }
@@ -457,7 +452,7 @@ fun ColumnScope.SettingsScreen(
             }
         }),
     )
-    Footnote("First and last trains are from CMRL’s timetable. Times at other stations are estimates (±2 min).")
+    Footnote("Times between terminals are estimates, ±2 min.")
 
     // For testing only, so it stays folded away.
     var developer by rememberSaveable { mutableStateOf(prefs.mockAt != null) }
@@ -484,7 +479,6 @@ fun ColumnScope.SettingsScreen(
                 onSelect = actions.mock,
             )
         }
-        Footnote("For testing. Runs the app from the chosen time.")
       }
     }
 }

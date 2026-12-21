@@ -401,7 +401,7 @@ private fun EmptyRoutes(actions: RouteActions) {
             Icon(Icons.Rounded.Commute, null, tint = scheme.onPrimary, modifier = Modifier.size(44.dp))
         }
         Text("No saved routes", style = HwType.title, color = scheme.onPrimaryContainer)
-        Text("Save a route to see its next trains. Tap ⇅ to reverse it for the trip back.", style = HwType.body, color = scheme.onPrimaryContainer)
+        Text("Add a route to see its next trains.", style = HwType.body, color = scheme.onPrimaryContainer)
         Button(
             onClick = actions.add,
             modifier = Modifier.padding(top = 8.dp).height(56.dp),
@@ -944,7 +944,7 @@ private fun TripHero(
             // next way on from where it was to be boarded. Other trains for the one still to catch.
             val riding = trip.ridingLeg(t)
             if (riding != null && backup != null) {
-                Text("Not on the ${clock(riding.dep)}? Next: ${clock(backup.dep)} · arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
+                Text("If missed: ${clock(backup.dep)} · arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
             }
             val boardedAt = riding?.from ?: leg?.from
             if (boardedAt != null) {

@@ -245,7 +245,6 @@ private fun NetworkMap(onStation: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text("Map", style = HwType.sheetTitle.copy(fontSize = 28.sp, lineHeight = 36.sp), color = hw.text)
-            Text("Tap a station for departures", style = HwType.footnote, color = hw.sub)
             MapKey()
         }
 

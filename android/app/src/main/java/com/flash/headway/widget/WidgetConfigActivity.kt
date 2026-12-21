@@ -105,7 +105,6 @@ private fun Config(
             }
             return@Column
         }
-        Footnote("Pick the route this widget shows.")
         ListCard(
             routes.mapIndexed { i, (id, title) ->
                 @Composable {
@@ -124,7 +123,7 @@ private fun Config(
         ListCard(
             listOf<@Composable () -> Unit>({
                 ListRow {
-                    RowText("Show destination", "Replaces \"min\" under the number", modifier = Modifier.weight(1f))
+                    RowText("Show destination", modifier = Modifier.weight(1f))
                     HwSwitch(label, { label = it }, "Show destination")
                 }
             }),

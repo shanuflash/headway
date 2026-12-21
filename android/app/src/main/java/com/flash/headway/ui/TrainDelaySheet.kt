@@ -198,10 +198,7 @@ fun JourneyDelays(lines: List<TripLine>, lineDelays: Map<String, Int>, onLineDel
     ) {
         Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             LeadIcon(androidx.compose.material.icons.Icons.Rounded.Schedule, hw.fill2, hw.sub)
-            Column(Modifier.weight(1f)) {
-                Text("Delay", style = HwType.headline, color = hw.text)
-                Text("Each train uses its line’s delay, on every route", style = HwType.footnote, color = hw.sub)
-            }
+            Text("Delay", style = HwType.headline, color = hw.text, modifier = Modifier.weight(1f))
         }
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             lines.forEach { l -> LineDelayRow(l.name, l.boards, l.colors, lineDelays[l.key] ?: 0) { onLineDelay(l.key, it) } }

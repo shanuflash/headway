@@ -72,14 +72,10 @@ fun FlipCard(
             Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(hw.tintSoft), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.SwapVert, null, tint = hw.tint, modifier = Modifier.size(20.dp))
             }
-            Column(Modifier.weight(1f)) {
-                Text("Reverse automatically", style = HwType.headline, color = hw.text)
-                Text("Show the return trip after a set time", style = HwType.footnote, color = hw.sub)
-            }
+            Text("Reverse automatically", style = HwType.headline, color = hw.text, modifier = Modifier.weight(1f))
             if (!bothSaved) HwSwitch(on, onToggle, "Reverse automatically")
         }
         if (bothSaved) {
-            Footnote("Both directions are saved as separate routes.")
             return@Column
         }
         if (flip == null) return@Column

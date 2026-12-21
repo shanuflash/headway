@@ -157,14 +157,14 @@ fun ColumnScope.CardScreen(now: () -> Long) {
                 add {
                     ListRow(onClick = { TopUp.payByUpi(context) }) {
                         LeadIcon(Icons.Rounded.QrCode2)
-                        RowText("Pay by UPI", "Any UPI app · No fee · Add to card in Airtel", modifier = Modifier.weight(1f))
+                        RowText("Pay by UPI", "Then add it to the card in Airtel", modifier = Modifier.weight(1f))
                     }
                 }
             }
             add {
                 ListRow(onClick = { TopUp.openAirtel(context) }) {
                     LeadIcon(Icons.Rounded.CreditCard)
-                    RowText("Airtel Thanks", "No fee · Adds the balance to the card", modifier = Modifier.weight(1f))
+                    RowText("Airtel Thanks", modifier = Modifier.weight(1f))
                     Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = hw.sub)
                 }
             }
@@ -184,7 +184,6 @@ private fun BalanceCard(read: Read, fresh: Boolean, listening: Boolean, nfcState
     var showLog by remember { mutableStateOf(false) }
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     val scheme = MaterialTheme.colorScheme
-    val waiting = read is Read.Waiting || read is Read.Reading
 
     // The balance is this screen's hero: primary-container, extra-extra-large corners.
     HwCard(
@@ -236,10 +235,7 @@ private fun BalanceCard(read: Read, fresh: Boolean, listening: Boolean, nfcState
                     shapes = ButtonDefaults.shapes(),
                 ) { Text("Turn on") }
             }
-            NfcState.ON -> if (!waiting) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.Contactless, null, tint = on, modifier = Modifier.size(18.dp))
-                Text("Reads the balance stored on the card.", style = HwType.footnote, color = on)
-            }
+            NfcState.ON -> Unit
         }
         if (!listening && nfcState == NfcState.ON) {
             FilledTonalButton(onClick = onReadAgain, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(top = 8.dp)) {

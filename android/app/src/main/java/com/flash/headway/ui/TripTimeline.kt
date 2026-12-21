@@ -361,7 +361,6 @@ fun OnTheWaySheet(
                 trips == null -> Footnote("Loading…")
                 trips.isEmpty() -> Footnote("No trains on their way that reach ${Network.name(to)}.")
                 else -> {
-                    Footnote("Select the train you’re on. The rest of the trip is planned from it.")
                     ListCard(
                         trips.map { d ->
                             @Composable {
@@ -392,12 +391,11 @@ fun OnTheWaySheet(
                 }
             }
             // Part of the way by bus (or on foot): pick up the trip at another station.
-            Text("Join mid-route", style = HwType.headline, color = hw.text, modifier = Modifier.padding(start = 4.dp, top = 10.dp))
             ListCard(
                 listOf<@Composable () -> Unit>({
                     ListRow(onClick = { joining = true }) {
                         Icon(Icons.Rounded.DirectionsBus, null, tint = hw.tint, modifier = Modifier.size(22.dp))
-                        RowText("Start from another station", "Board somewhere other than the route’s start", modifier = Modifier.weight(1f))
+                        RowText("Start from another station", modifier = Modifier.weight(1f))
                         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = hw.chev, modifier = Modifier.size(20.dp))
                     }
                 }),

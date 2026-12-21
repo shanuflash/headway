@@ -10,6 +10,9 @@ Headway is a transit app for anyone riding Chennai Metro. Its text should read l
 - **Numerals and short units.** "3 min", "8:14 AM", "Platform 2", "±2 min".
 - **Front-load what matters.** "Leaves in 3 min", not "The 8:14 AM train from Guindy leaves in 3 min".
 - **The same word for the same thing**, everywhere (see below).
+- **No subtitle under a self-explanatory title.** "Delay", "Walking speed", "Allow notifications", "Reverse automatically" stand on their own. A subtitle or footnote earns its place only with a fact the rider can't see or guess: a data caveat ("Times between terminals are estimates, ±2 min"), or a step outside the app ("Then add it to the card in Airtel").
+- **Say it once.** No footnote that repeats the heading, the button or a hint on the previous screen.
+- **No AI tells.** No em dashes, "seamlessly", "simply", "easily", "helps you", "Note:", "Please", or three-part lists for rhythm. Read it aloud: if it sounds like a brochure, cut it.
 
 ## Terms
 
