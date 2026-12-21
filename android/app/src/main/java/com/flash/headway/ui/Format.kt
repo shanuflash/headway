@@ -40,7 +40,8 @@ fun bigParts(ms: Long): Pair<String, String> {
     if (ms < 30_000) return "Now" to ""
     if (ms <= 120_000) {
         val s = (ms + 999) / 1000
-        return "${s / 60}:${"%02d".format(s % 60)}" to "min"
+        // m:ss reads as a timer on its own; a unit beside it doesn't fit next to the arrival time.
+        return "${s / 60}:${"%02d".format(s % 60)}" to ""
     }
     val m = mins(ms)
     return if (m < 60) "$m" to "min" else "${m / 60}:${"%02d".format(m % 60)}" to "h"

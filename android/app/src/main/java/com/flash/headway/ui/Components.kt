@@ -291,7 +291,7 @@ fun BigCountdown(msLeft: Long, color: Color? = null) {
     val spoken = when (unit) {
         "min" -> "$number minutes"
         "h" -> "$number hours"
-        else -> number
+        else -> number.split(':').takeIf { it.size == 2 }?.let { (m, s) -> "$m minutes ${s.toInt()} seconds" } ?: number
     }
     Row(
         Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -301,7 +301,7 @@ fun BigCountdown(msLeft: Long, color: Color? = null) {
         RollingText(number, HwType.big, if (number == "Now") hw.tint else color ?: hw.text, up)
         // The unit follows the number's colour when one is given (the trip hero sits on its own
         // light container, where the theme's grey vanishes), a little softer than the digits.
-        if (unit.isNotEmpty()) Text(unit, style = HwType.bigUnit, color = color?.copy(alpha = 0.7f) ?: hw.sub, modifier = Modifier.padding(bottom = 8.dp))
+        if (unit.isNotEmpty()) Text(unit, style = HwType.bigUnit, color = color?.copy(alpha = 0.7f) ?: hw.sub, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 8.dp))
     }
 }
 
