@@ -158,7 +158,7 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
     val update by vm.update.collectAsStateWithLifecycle()
     var stationFor by remember { mutableStateOf<String?>(null) }
     // A route whose trips already under way are listed, to follow the one the rider's on.
-    var onTheWayFor by remember { mutableStateOf<String?>(null) }
+    var onTheWayFor by remember { mutableStateOf<Pair<String, String?>?>(null) }
     // Other trains from a station on a followed trip: route id, station, after.
     var optionsFor by remember { mutableStateOf<Triple<String, String, Long>?>(null) }
     val scope = rememberCoroutineScope()
@@ -287,7 +287,7 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
                                 vm.endTrip()
                                 toast("Trip ended")
                             },
-                            onTheWay = { onTheWayFor = it },
+                            onTheWay = { id, station -> onTheWayFor = id to station },
                             update = vm::startUpdate,
                             dismissUpdate = vm::dismissUpdate,
                             missed = { id, backup ->
@@ -439,15 +439,15 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
             }
         }
 
-        onTheWayFor?.let { id ->
+        onTheWayFor?.let { (id, station) ->
             val route = prefs.routes.firstOrNull { it.id == id }
             if (route == null) {
                 LaunchedEffect(id) { onTheWayFor = null }
             } else {
                 OnTheWaySheet(
-                    title = "${Network.name(route.from)} → ${Network.name(route.to)}",
+                    title = "From ${Network.name(station ?: route.from)} to ${Network.name(route.to)}",
                     to = route.to,
-                    trips = produceState<List<RouteDeparture>?>(null, id) { value = vm.tripsOnTheWay(route) }.value,
+                    trips = produceState<List<RouteDeparture>?>(null, id, station) { value = vm.tripsOnTheWay(route, station ?: route.from) }.value,
                     now = now,
                     onPick = { d ->
                         askNotifications()

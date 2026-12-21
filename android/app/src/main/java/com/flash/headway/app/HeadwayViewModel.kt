@@ -553,14 +553,14 @@ class HeadwayViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Trips with changes on [route] already under way, newest first, to follow one mid-trip. On the engine thread. */
-    suspend fun tripsOnTheWay(route: SavedRoute): List<com.flash.headway.engine.RouteDeparture> = withContext(engineThread) {
+    suspend fun tripsOnTheWay(route: SavedRoute, station: String = route.from): List<com.flash.headway.engine.RouteDeparture> = withContext(engineThread) {
         val p = prefs.value ?: return@withContext emptyList()
-        engine(p).tripsOnTheWay(route, Clock.now())
+        engine(p).tripsOnTheWay(route, Clock.now(), station)
     }
 
     /** Follows a trip already under way: the card and countdown pick it up wherever it's got to. */
     fun followOnTheWay(route: SavedRoute, d: com.flash.headway.engine.RouteDeparture) {
-        val trip = followOf(route, d) ?: return
+        val trip = followOf(route, d, d.legs?.firstOrNull()?.from) ?: return
         Alerts.startTrip(getApplication(), route, trip)
         update { it.copy(trip = trip, reminder = null) }
     }

@@ -155,7 +155,8 @@ class RouteActions(
     /** Stops following a trip with changes. */
     val endTrip: () -> Unit = {},
     /** Opens the trips already under way on a route, to follow the one the rider's on. */
-    val onTheWay: (String) -> Unit = {},
+    /** "Already on board": route id, and the station boarded at (null: the route's start). */
+    val onTheWay: (String, String?) -> Unit = { _, _ -> },
     /** The followed trip's next train was missed: take the backup (route id, backup). */
     val missed: (String, RouteDeparture) -> Unit = { _, _ -> },
     /** Opens other trains from a station on a followed trip: route id, station, after. */
@@ -555,6 +556,7 @@ private fun RouteCard(s: RouteStatus, prefs: Prefs, now: () -> Long, actions: Ro
                 backup = s.tripBackup,
                 onMissed = { b -> actions.missed(r.id, b) },
                 onOther = { station, after -> actions.otherTrains(r.id, station, after) },
+                onAnother = { station -> actions.onTheWay(r.id, station) },
             )
             trip.legs?.let { legs ->
                 TripTimeline(legs, Modifier.padding(horizontal = 20.dp), now = now, walk = prefs.walk) { i, leg -> prefs.coachFor(r.id, if (i == 0) null else leg.from) }
@@ -602,8 +604,8 @@ private fun RouteCard(s: RouteStatus, prefs: Prefs, now: () -> Long, actions: Ro
                         if (saved && shown.timetabled != null) {
                             DelayRow(shown.delay, ownDelay) { shown.timetabled?.let { actions.trainDelay(r.id, it, shown.trip.dayType, shown.legs) } }
                         }
-                        if (multi && saved && s.plan == null) {
-                            DetailsLink("Already on board?") { actions.onTheWay(r.id) }
+                        if (saved && s.plan == null) {
+                            DetailsLink("Already on board?") { actions.onTheWay(r.id, null) }
                         }
                     }
                 }
@@ -890,6 +892,8 @@ private fun TripHero(
     backup: RouteDeparture?,
     onMissed: (RouteDeparture) -> Unit,
     onOther: (station: String, after: Long) -> Unit,
+    /** Got on a different train than planned, at [station]: pick it and follow it from there. */
+    onAnother: (station: String) -> Unit,
 ) {
     val hw = LocalHw.current
     val legs = trip.legs ?: return
@@ -942,9 +946,11 @@ private fun TripHero(
             if (riding != null && backup != null) {
                 Text("Not on the ${clock(riding.dep)}? Next: ${clock(backup.dep)} · arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
             }
-            if (leg != null || (riding != null && backup != null)) {
+            val boardedAt = riding?.from ?: leg?.from
+            if (boardedAt != null) {
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (riding != null && backup != null) TripPill("Missed the ${clock(riding.dep)}") { onMissed(backup) }
+                    if (riding != null) TripPill("On another train") { onAnother(riding.from) }
                     // Only trains that can be reached: still on the way, after arriving and walking over.
                     if (leg != null) {
                         val ready = if (i > 0) maxOf(t, legs[i - 1].arr + changeMinutes(leg.from, prefs.walk) * MINUTE) else t

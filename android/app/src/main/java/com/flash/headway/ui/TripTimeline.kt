@@ -359,9 +359,9 @@ fun OnTheWaySheet(
         ) {
             when {
                 trips == null -> Footnote("Loading…")
-                trips.isEmpty() -> Footnote("No trips in progress on this route.")
+                trips.isEmpty() -> Footnote("No trains on their way that reach ${Network.name(to)}.")
                 else -> {
-                    Footnote("Select a trip to continue from its current step.")
+                    Footnote("Select the train you’re on. The rest of the trip is planned from it.")
                     ListCard(
                         trips.map { d ->
                             @Composable {
@@ -370,12 +370,18 @@ fun OnTheWaySheet(
                                 val i = legs.indexOfFirst { it.dep > t }
                                 val where = when {
                                     i < 0 -> "Arrives ${clock(d.arr)}"
-                                    else -> "Next: change at ${Network.name(legs[i].from)} · ${legShort(legs[i])} ${clock(legs[i].dep)}"
+                                    else -> "Change at ${Network.name(legs[i].from)} · ${legShort(legs[i])} ${clock(legs[i].dep)} · arrives ${clock(d.arr)}"
                                 }
                                 ListRow(onClick = { close { onPick(d) } }) {
                                     Box(Modifier.size(10.dp).clip(CircleShape).background(legsBrush(legs, hw)))
                                     Column(Modifier.weight(1f)) {
-                                        Text("${clock(d.dep)} from ${Network.name(legs.first().from)}", style = HwType.body, color = hw.text)
+                                        Text(
+                                            "${clock(d.dep)} · ${legLineName(legs.first())} towards ${Network.name(legs.first().trip.dest)}",
+                                            style = HwType.body,
+                                            color = hw.text,
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                        )
                                         Text(where, style = HwType.footnote, color = hw.sub)
                                     }
                                 }

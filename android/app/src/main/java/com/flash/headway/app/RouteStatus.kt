@@ -160,29 +160,29 @@ fun routeStatus(s: Schedule, route: SavedRoute, now: Long, lastWarn: Boolean, co
 }
 
 /**
- * The trip being followed, planned again on the current delays: from its first train (found by
- * its timetabled time plus its line's delay now), the earliest way on from there.
+ * The trip being followed, planned again on the current delays: on its first train (found by
+ * its timetabled time plus its line's delay now), the earliest way on from there. The first
+ * train is kept even when the planner wouldn't pick it: it's the one the rider is on.
  */
-fun Schedule.followTrip(route: SavedRoute, trip: ActiveTrip, lineDelays: Map<String, Int>): RouteDeparture? =
-    plan(trip.from ?: route.from, route.to, trip.timetabled + (lineDelays[trip.firstKey] ?: 0) * MINUTE)?.asDeparture()
+fun Schedule.followTrip(route: SavedRoute, trip: ActiveTrip, lineDelays: Map<String, Int>): RouteDeparture? {
+    val from = trip.from ?: route.from
+    val at = trip.timetabled + (lineDelays[trip.firstKey] ?: 0) * MINUTE
+    return (planOnTrain(from, route.to, at, trip.firstKey) ?: plan(from, route.to, at))?.asDeparture()
+}
 
 /**
- * Trips with changes on [route] already under way at [now]: left the start, not yet arrived.
- * Newest first, so the rider can find the one they're on and follow it from there. Of trips
- * that arrive together only the latest to leave is kept, as in [Schedule.journeys].
+ * Every train that has left [station] (the route's start by default) by [now] and can still get
+ * the rider to [route]'s end, newest first: any line or direction, even one the planner wouldn't
+ * pick (a train to a change station when the direct one was missed). Each comes with the way on
+ * from it; picking one follows it from there.
  */
-fun Schedule.tripsOnTheWay(route: SavedRoute, now: Long, lookBack: Long = 150 * MINUTE): List<RouteDeparture> {
-    val byArrival = LinkedHashMap<Long, RouteDeparture>()
-    var t = now - lookBack
-    var guard = 0
-    while (guard++ < 200) {
-        val j = plan(route.from, route.to, t) ?: break
-        if (j.dep > now) break
-        if (j.arr > now && j.legs.size > 1) byArrival[j.arr] = j.asDeparture()
-        t = j.dep + 1
-    }
-    return byArrival.values.sortedByDescending { it.dep }
-}
+fun Schedule.tripsOnTheWay(route: SavedRoute, now: Long, station: String = route.from, lookBack: Long = 90 * MINUTE): List<RouteDeparture> =
+    departures(station, now - lookBack, 400)
+        .filter { it.at <= now }
+        .mapNotNull { d -> planOnTrain(station, route.to, d.at, d.trip.lineDirKey) }
+        .filter { it.arr > now }
+        .map { it.asDeparture() }
+        .sortedByDescending { it.dep }
 
 /**
  * The [ActiveTrip] that follows departure [d] on [route]: its first train, by its timetabled

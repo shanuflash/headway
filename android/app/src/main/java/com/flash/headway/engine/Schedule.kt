@@ -484,6 +484,17 @@ class Schedule(
     }
 
     /**
+     * The earliest way from [from] to [to] that starts on one particular train: the one leaving
+     * [from] at [at] on line and direction [key] (see [lineDirKey]). For a rider already on a
+     * train, which may not be the one the planner would pick. Null if it doesn't lead to [to].
+     */
+    fun planOnTrain(from: String, to: String, at: Long, key: String): Journey? {
+        if (from == to) return null
+        val trip = departures(from, at, 400).firstOrNull { it.at == at && it.trip.lineDirKey == key }?.trip ?: return null
+        return scan(from, to, at, trip)?.takeIf { it.legs.first().trip === trip }
+    }
+
+    /**
      * The next [count] journeys, by departure. Each is the earliest arrival from its start, and
      * the latest start for that arrival, so the quickest. As well, when a train leaving up to
      * [SOONER_MAX] min earlier still arrives as early (often with a change), the soonest such

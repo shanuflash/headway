@@ -63,12 +63,29 @@ class FollowTripTest {
         val now = d.legs!!.first().dep + MINUTE
         val onTheWay = Schedule().tripsOnTheWay(route, now)
         assertTrue(onTheWay.isNotEmpty())
-        assertTrue(onTheWay.all { it.dep <= now && it.arr > now && it.legs!!.size > 1 })
+        assertTrue(onTheWay.all { it.dep <= now && it.arr > now && it.legs!!.isNotEmpty() })
         assertEquals(onTheWay.sortedByDescending { it.dep }, onTheWay)
         val mine = onTheWay.first { it.dep == d.dep }
         val followed = Schedule().followTrip(route, followOf(route, mine)!!, emptyMap())!!
         assertEquals(d.legs!!.map { it.dep to it.arr }, followed.legs!!.map { it.dep to it.arr })
         assertEquals(1, followed.nextLeg(now))
+    }
+
+    @Test
+    fun aTrainThePlannerWouldNotPickIsKeptOnceOnIt() {
+        val d = firstTrip()
+        val planned = d.legs!!.first()
+        val s = Schedule()
+        // The rider got on another train from the start instead: one in the other direction.
+        val other = s.departures(route.from, planned.dep - 10 * MINUTE, 80)
+            .first { it.trip.lineDirKey != planned.trip.lineDirKey && s.planOnTrain(route.from, route.to, it.at, it.trip.lineDirKey) != null }
+        val now = other.at + MINUTE
+        val onIt = s.tripsOnTheWay(route, now).first { it.legs!!.first().trip === other.trip }
+        val followed = s.followTrip(route, followOf(route, onIt)!!, emptyMap())!!
+        // Following it stays on that train, then plans the way on from it.
+        assertEquals(other.trip.lineDirKey, followed.legs!!.first().trip.lineDirKey)
+        assertEquals(other.at, followed.dep)
+        assertEquals(route.to, followed.legs!!.last().to)
     }
 
     @Test
