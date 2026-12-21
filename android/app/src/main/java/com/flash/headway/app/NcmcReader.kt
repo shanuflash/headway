@@ -74,7 +74,7 @@ object NcmcReader {
             }
             log += "DF33 len=${df33.size} data=${df33.toHex()}"
             val paise = bcd(df33, 23, 29)
-                ?: return Result(null, emptyList(), "Couldn't make sense of the balance on the card.", log)
+                ?: return Result(null, emptyList(), "Couldn't read the balance.", log)
             // Trips are a bonus: a failure here still returns the balance.
             val trips = runCatching { readTrips(iso, gpo, logSfi, logRecords, log) }
                 .onFailure { log += "trips error ${it.javaClass.simpleName}" }

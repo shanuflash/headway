@@ -111,7 +111,7 @@ fun ColumnScope.CardScreen(now: () -> Long) {
                             read = Read.Done(r.balancePaise, at, r.trips, r.log)
                             fresh = true
                         } else {
-                            read = Read.Failed(r.error ?: "Couldn't read the card.", r.log)
+                            read = Read.Failed(r.error ?: "Couldn't read the card", r.log)
                         }
                     }
                 },

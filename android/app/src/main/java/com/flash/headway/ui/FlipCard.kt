@@ -120,12 +120,6 @@ fun FlipCard(
             )
             StepButton(Icons.Rounded.Add, "30 min later", enabled = flip.at < FLIP_MAX) { onMoveTime(FLIP_STEP) }
         }
-        Text(
-            "Tap ⇅ on the card to reverse it any time.",
-            style = HwType.footnote,
-            color = hw.sub,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
     }
 }
 

@@ -536,7 +536,7 @@ private fun MetroCardSettings() {
             )
         }
         Text(
-            if (bad) "Enter a valid UPI ID" else "From the “Scan to recharge” QR on the card. Enables top-up by UPI.",
+            if (bad) "Enter a valid UPI ID" else "From the “Scan to recharge” QR on the card.",
             style = HwType.footnote,
             color = if (bad) hw.warn else hw.sub,
         )

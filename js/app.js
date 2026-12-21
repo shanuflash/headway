@@ -435,10 +435,10 @@ function flipCard(r) {
   const head = `
         <div class="dl-head">
           <span class="dl-icon">${ic('swap_vert')}</span>
-          <span class="grow"><span class="t">Reverse automatically</span><span class="s">Show the return trip after a set time</span></span>
+          <span class="grow"><span class="t">Reverse automatically</span></span>
           ${both ? '' : `<button class="switch" role="switch" aria-checked="${on}" data-act="flip-toggle" data-route="${esc(r.id)}" aria-label="Reverse automatically"><i></i></button>`}
         </div>`;
-  if (both) return `<div class="card fl">${head}<span class="fl-foot">You've saved both directions as separate routes, so each keeps its own card.</span></div>`;
+  if (both) return `<div class="card fl">${head}</div>`;
   if (!on) return `<div class="card fl">${head}</div>`;
   const home = f.home;
   const other = r.from === home ? r.to : r.from;
@@ -464,7 +464,6 @@ function flipCard(r) {
           <output class="fl-at" aria-live="polite">${t}</output>
           <button class="dl-step icon-btn tonal sl" data-act="flip-time" data-route="${esc(r.id)}" data-d="${FLIP_STEP}" aria-label="30 minutes later" ${f.at >= FLIP_MAX ? 'disabled' : ''}>${ic('add')}</button>
         </div>
-        <span class="fl-foot">Tap ⇅ on the card to reverse it any time.</span>
       </div>`;
 }
 
@@ -599,7 +598,7 @@ function emptyState() {
     <div class="empty-hero">
       <span class="shape" aria-hidden="true">${ic('commute')}</span>
       <h2>No saved routes</h2>
-      <p>Save a route to see its next trains. Tap ⇅ to reverse it for the trip back.</p>
+      <p>Add a route to see its next trains.</p>
       <button class="btn filled m sl" data-act="add-route">${ic('add')}Add a route</button>
     </div>`;
 }
@@ -809,10 +808,10 @@ function cardScreen() {
     <div class="list">
       ${
         prefs.upi
-          ? `<a class="row tap sl" href="${upiLink(prefs.upi)}" data-act="upi-paid"><span class="lead">${ic('qr_code_2')}</span><span class="grow"><span class="t">Pay by UPI</span><span class="s">Any UPI app · No fee · Add to card in Airtel</span></span></a>`
+          ? `<a class="row tap sl" href="${upiLink(prefs.upi)}" data-act="upi-paid"><span class="lead">${ic('qr_code_2')}</span><span class="grow"><span class="t">Pay by UPI</span><span class="s">Then add it to the card in Airtel</span></span></a>`
           : ''
       }
-      <a class="row tap sl" href="${AIRTEL_TOPUP}" target="_blank" rel="noopener"><span class="lead">${ic('credit_card')}</span><span class="grow"><span class="t">Airtel Thanks</span><span class="s">No fee · Adds the balance to the card</span></span>${ic('open_in_new')}</a>
+      <a class="row tap sl" href="${AIRTEL_TOPUP}" target="_blank" rel="noopener"><span class="lead">${ic('credit_card')}</span><span class="grow"><span class="t">Airtel Thanks</span></span>${ic('open_in_new')}</a>
     </div>
 
     <span class="section-title">Card UPI ID</span>
@@ -823,10 +822,10 @@ function cardScreen() {
         )}"></label>
         <label class="icon-btn m tonal sl" aria-label="Scan QR" style="cursor: pointer">${ic('qr_code_scanner')}<input id="upi-scan" type="file" accept="image/*" capture="environment" hidden></label>
       </div>
-      <span class="s">From the "Scan to recharge" QR on the card. Adds Pay by UPI.</span>
+      <span class="s">From the "Scan to recharge" QR on the card.</span>
     </div>
 
-    <div class="banner">${ic('contactless')}<span class="grow"><span class="t">Card balance</span><span class="s">Read the chip balance in the Headway Android app.</span></span></div>`;
+    <div class="banner">${ic('contactless')}<span class="grow"><span class="t">Card balance</span><span class="s">Android app only</span></span></div>`;
 }
 
 /* ----- map tab ----- */
@@ -917,7 +916,7 @@ function mapScreen() {
       <div class="map-wrap" id="map-wrap">
         <svg class="metro-map" viewBox="0 0 ${w} ${h}" style="height: ${H}; width: calc(${H} * ${MAP_RATIO})" role="img" aria-label="Chennai Metro network map">${water}${lines}${stations}</svg>
       </div>
-      <div class="map-top"><h1 class="map-title">Map</h1><span class="map-hint">Tap a station for departures</span></div>
+      <div class="map-top"><h1 class="map-title">Map</h1></div>
       <span class="toolbar" role="toolbar" aria-label="Zoom">
         <button class="icon-btn sl" data-act="zoom" data-v="1" aria-label="Zoom in" ${mapZoom === MAP_ZOOMS.length - 1 ? 'disabled' : ''}>${ic('add')}</button>
         <button class="icon-btn sl" data-act="zoom" data-v="-1" aria-label="Zoom out" ${mapZoom === 0 ? 'disabled' : ''}>${ic('remove')}</button>
@@ -1016,7 +1015,7 @@ function linesScreen() {
     ${card('inter', 'Inter-corridor', 'inter', ' via CMBT')}
     ${card('yellow', 'Yellow Line', 'yellow')}
     <p class="footnote" style="margin-top: 0">${
-      day.loop ? 'On weekday peaks, short-loop trains run every 3 min between Washermenpet and Alandur. ' : ''
+      day.loop ? 'Weekday peaks add short loops every 3 min, Washermenpet to Alandur. ' : ''
     }Source: <a href="${TIMETABLE_SOURCE.url}" target="_blank" rel="noopener">CMRL timetable</a>, ${TIMETABLE_SOURCE.published}.</p>`;
 }
 
@@ -1052,7 +1051,7 @@ function settingsScreen() {
         ['saturday', 'Saturday'],
         ['sunday', 'Sunday or holiday'],
       ])}
-      <span class="s">Auto follows the calendar and public holidays (today: ${esc(auto.reason)}). Choose Sunday or holiday when CMRL runs a Sunday timetable.</span>
+      
     </div>
 
     <span class="section-title">Trips</span>
@@ -1060,7 +1059,6 @@ function settingsScreen() {
       <div class="row stack">
         <span class="t">Walking speed</span>
         ${seg('walk', prefs.walk, [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], 'Walking speed')}
-        <span class="s">Sets the time to change trains. Fast takes tighter connections.</span>
       </div>
       <div class="row stack">
         <span class="t">Departures per route</span>
@@ -1068,7 +1066,7 @@ function settingsScreen() {
       </div>
       <div class="row">
         <span class="lead">${ic('bedtime')}</span>
-        <span class="grow"><span class="t">Last-train warning</span><span class="s">Shown in the final hour of service</span></span>
+        <span class="grow"><span class="t">Last-train warning</span></span>
         <button class="switch" role="switch" aria-checked="${prefs.lastWarn}" data-act="last-warn" aria-label="Last-train warning"><i></i></button>
       </div>
     </div>
@@ -1089,7 +1087,7 @@ function settingsScreen() {
         <label class="field"><span class="fl">Advisory feed</span><input id="feed-url" type="url" inputmode="url" placeholder="https://…/advisories.json" value="${esc(prefs.feedUrl)}"></label>
       </div>
     </div>
-    <p class="footnote">First and last trains are from CMRL’s timetable. Times at other stations are estimates (±2 min).${
+    <p class="footnote">Times between terminals are estimates, ±2 min.${
       feedState.status === 'live' ? ' Advisory feed connected.' : ''
     }</p>
 
@@ -1100,7 +1098,6 @@ function settingsScreen() {
     <div class="card set">
       <span class="t">Mock time</span>
       ${seg('mock', prefs.mock ? String(prefs.mock.at) : 'off', [['off', 'Off'], ...MOCK_CHOICES.map(([m, l]) => [String(m), l])], 'Mock time')}
-      <span class="s">For testing. Runs the app from the chosen time.</span>
     </div>`
         : ''
     }`;
@@ -1657,12 +1654,11 @@ function routeMenuHtml(r) {
             return `<button class="sl" role="radio" aria-checked="${on}" data-act="coach" data-route="${id}" data-v="${v}">${on ? ic('check') : ''}${l}</button>`;
           })
           .join('')}</div>
-        <span class="s">Board the coach nearest your exit. Shown on the card.</span>
       </div>
       ${delayCard(r)}
       ${flipCard(r)}
       <div class="list">
-        <button class="row tap sl" data-act="plan-route" data-route="${id}"><span class="lead">${ic('schedule')}</span><span class="grow"><span class="t">Plan a trip</span><span class="s">Depart at or arrive by a set time</span></span></button>
+        <button class="row tap sl" data-act="plan-route" data-route="${id}"><span class="lead">${ic('schedule')}</span><span class="grow"><span class="t">Plan a trip</span></span></button>
         ${prefs.routes[0]?.id === id ? '' : `<button class="row tap sl" data-act="top-route" data-route="${id}"><span class="lead">${ic('vertical_align_top')}</span><span class="grow"><span class="t">Move to top</span></span></button>`}
         <button class="row tap sl danger" data-act="remove-route" data-route="${id}"><span class="lead danger">${ic('delete')}</span><span class="grow"><span class="t">Remove route</span></span></button>
       </div>
@@ -1701,7 +1697,7 @@ function delayCard(r) {
       <div class="card dl" data-delay-card="${esc(r.id)}" data-tone="${delayTone(d)}" style="--v:${d}; --max:${DELAY_MAX}">
         <div class="dl-head">
           <span class="dl-icon">${ic('schedule')}</span>
-          <span class="grow"><span class="t">Delay</span><span class="s">Applies to every train on this route</span></span>
+          <span class="grow"><span class="t">Delay</span></span>
         </div>
         <div class="dl-read" aria-hidden="true"><span class="dl-num">${d ? Math.abs(d) : ''}</span><span class="dl-unit">${d ? `min ${d > 0 ? 'late' : 'early'}` : 'On time'}</span></div>
         <div class="dl-ctrl">
@@ -1855,7 +1851,7 @@ function whenHtml() {
         ${seg('when-mode', d.mode, [['now', 'Now'], ['leave', 'Depart at'], ['arrive', 'Arrive by']])}
         ${
           d.mode === 'now'
-            ? '<span class="s">Live departures from now.</span>'
+            ? ''
             : `${seg('when-day', String(d.day), [['0', 'Today'], ['1', 'Tomorrow']])}
         <label class="when-time"><span>${d.mode === 'arrive' ? 'Arrive by' : 'Depart at'}</span><input type="time" value="${d.hm}" step="300" data-act="when-time" aria-label="Time"></label>`
         }
