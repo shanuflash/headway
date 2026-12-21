@@ -1,5 +1,7 @@
 package com.flash.headway.app
 
+import com.flash.headway.engine.Leg
+
 import com.flash.headway.engine.MINUTE
 import com.flash.headway.engine.RouteDeparture
 import com.flash.headway.engine.Schedule
@@ -47,7 +49,8 @@ data class RouteStatus(
             if (plan != null) return null
             val t = trip ?: return next?.dep
             val leg = t.legs?.firstOrNull { it.dep > now }
-            return listOfNotNull(next?.dep, leg?.dep ?: t.arr).minOrNull()
+            // A train on its way arriving ends the chance to say it was missed.
+            return listOfNotNull(next?.dep, leg?.dep ?: t.arr, t.ridingLeg(now)?.arr).minOrNull()
         }
 }
 
@@ -195,13 +198,17 @@ fun Schedule.tripFrom(route: SavedRoute, station: String, at: Long): RouteDepart
     plan(station, route.to, at)?.asDeparture()
 
 /**
- * The way on if the next train of followed trip [trip] is missed: the earliest from the station
- * it's boarded at, leaving after it. Null once the last train has left.
+ * The way on if the train of followed trip [trip] that has just left was missed: the earliest
+ * from where it was to be boarded, from now. A train is only known to be missed once it's gone,
+ * so this is offered while it's on its way (left, not yet arrived); null otherwise.
  */
 fun Schedule.backupFor(route: SavedRoute, trip: RouteDeparture, now: Long): RouteDeparture? {
-    val leg = trip.legs?.getOrNull(trip.nextLeg(now)) ?: return null
-    return plan(leg.from, route.to, leg.dep + MINUTE)?.asDeparture()
+    val leg = trip.ridingLeg(now) ?: return null
+    return plan(leg.from, route.to, maxOf(now, leg.dep + MINUTE))?.asDeparture()
 }
+
+/** The followed trip's train on its way at [now] (left, not yet arrived), if any. */
+fun RouteDeparture.ridingLeg(now: Long): Leg? = legs.orEmpty().lastOrNull { it.dep <= now && now < it.arr }
 
 /** Where a followed trip is at [now]: the next train to board (by index), or past the last one. */
 fun RouteDeparture.nextLeg(now: Long): Int = legs.orEmpty().indexOfFirst { it.dep > now }

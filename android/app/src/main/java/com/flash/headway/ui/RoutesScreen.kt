@@ -90,6 +90,7 @@ import com.flash.headway.app.Coach
 import com.flash.headway.app.HeadwayViewModel
 import androidx.compose.material.icons.rounded.Navigation
 import com.flash.headway.app.nextLeg
+import com.flash.headway.app.ridingLeg
 import com.flash.headway.app.TopUp
 import com.flash.headway.app.Prefs
 import com.flash.headway.app.RouteStatus
@@ -935,16 +936,20 @@ private fun TripHero(
             }
             LiveCountdown(target, now, hw.text)
             lines.forEach { Text(it, style = HwType.subhead, color = hw.sub) }
-            // In case the train to catch is missed: the next way on, and a choice of others.
-            if (leg != null) {
-                if (backup != null) {
-                    Text("If missed: ${clock(backup.dep)} · arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
-                }
+            // A train is only known to be missed once it's gone: while it's on its way, offer the
+            // next way on from where it was to be boarded. Other trains for the one still to catch.
+            val riding = trip.ridingLeg(t)
+            if (riding != null && backup != null) {
+                Text("Not on the ${clock(riding.dep)}? Next: ${clock(backup.dep)} · arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
+            }
+            if (leg != null || (riding != null && backup != null)) {
                 Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (backup != null) TripPill("Missed it") { onMissed(backup) }
+                    if (riding != null && backup != null) TripPill("Missed the ${clock(riding.dep)}") { onMissed(backup) }
                     // Only trains that can be reached: still on the way, after arriving and walking over.
-                    val ready = if (i > 0) maxOf(t, legs[i - 1].arr + changeMinutes(leg.from, prefs.walk) * MINUTE) else t
-                    TripPill("Other trains") { onOther(leg.from, ready) }
+                    if (leg != null) {
+                        val ready = if (i > 0) maxOf(t, legs[i - 1].arr + changeMinutes(leg.from, prefs.walk) * MINUTE) else t
+                        TripPill("Other trains") { onOther(leg.from, ready) }
+                    }
                 }
             }
         }

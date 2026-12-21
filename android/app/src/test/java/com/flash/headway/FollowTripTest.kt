@@ -91,9 +91,17 @@ class FollowTripTest {
     fun aMissedTrainHasABackupFromWhereItWasToBeBoarded() {
         val d = firstTrip()
         val legs = d.legs!!
-        // On the first train, heading for the change: the backup leaves the change station later.
+        // Before the first train leaves there's nothing known to be missed yet.
+        assertNull(Schedule().backupFor(route, d, legs[0].dep - MINUTE))
+        // It has just left without the rider: the backup leaves its station after it.
         val now = legs[0].dep + MINUTE
-        val backup = Schedule().backupFor(route, d, now)!!
+        val first = Schedule().backupFor(route, d, now)!!
+        assertEquals(legs[0].from, first.legs!!.first().from)
+        assertTrue(first.dep >= now)
+        assertTrue(first.arr >= d.arr)
+        // The train at the change has left too: the backup leaves the change station later.
+        val atChange = legs[1].dep + MINUTE
+        val backup = Schedule().backupFor(route, d, atChange)!!
         assertEquals(legs[1].from, backup.legs!!.first().from)
         assertTrue(backup.dep > legs[1].dep)
         assertTrue(backup.arr >= d.arr)
@@ -102,8 +110,8 @@ class FollowTripTest {
         assertEquals(legs[1].from, moved.from)
         val followed = Schedule().followTrip(route, moved, emptyMap())!!
         assertEquals(backup.dep, followed.dep)
-        // After the last train has left there's nothing left to miss.
-        assertNull(Schedule().backupFor(route, d, legs.last().dep + 1))
+        // Once the last train has arrived there's nothing left to miss.
+        assertNull(Schedule().backupFor(route, d, legs.last().arr + 1))
     }
 
     @Test

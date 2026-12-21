@@ -141,8 +141,8 @@ object Alerts {
                 .setContentIntent(openApp(context))
                 .setDeleteIntent(broadcast(context, ACTION_STOP, route, at))
                 .apply {
-                    // Missed the train to catch: move on to the next way from there.
-                    if (leg != null) addAction(Notification.Action.Builder(null, "Missed it", tripIntent(context, route, trip, ACTION_MISSED)).build())
+                    // Only once a train has left is it known to be missed: then, the next way from there.
+                    if (j.ridingLeg(now) != null) addAction(Notification.Action.Builder(null, "Missed it", tripIntent(context, route, trip, ACTION_MISSED)).build())
                 }
                 .addAction(Notification.Action.Builder(null, "End trip", broadcast(context, ACTION_STOP, route, at)).build())
                 .liveUpdate()
@@ -154,7 +154,8 @@ object Alerts {
         // The next step when this train leaves (or a minute past arrival, to clear it), and a buzz
         // a few minutes before a train to catch.
         val am = context.getSystemService(AlarmManager::class.java)
-        val next = (if (leg == null) j.arr + 60_000L else at + 1_000L) - Clock.offset
+        // Also when a train on its way arrives, to take away "Missed it".
+        val next = minOf(if (leg == null) j.arr + 60_000L else at + 1_000L, j.ridingLeg(now)?.arr ?: Long.MAX_VALUE) - Clock.offset
         val pi = tripIntent(context, route, trip)
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
             am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, pi)
