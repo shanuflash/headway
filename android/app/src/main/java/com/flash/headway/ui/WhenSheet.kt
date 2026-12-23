@@ -73,7 +73,10 @@ fun WhenSheet(title: String, plan: PlanTime?, onDone: (PlanTime?) -> Unit, onDis
 
     HwSheet(onDismiss = onDismiss) { close ->
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            SheetHeader("Plan a trip", title, Modifier.padding(horizontal = 8.dp))
+            Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Plan a trip", style = HwType.headline, color = hw.text)
+                Text(title, style = HwType.footnote, color = hw.sub)
+            }
             Column(
                 Modifier.fillMaxWidth().clip(CardShape).background(hw.card).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

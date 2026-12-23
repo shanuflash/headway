@@ -72,8 +72,6 @@ data class Prefs(
     val count: Int = 5,
     val lastWarn: Boolean = true,
     val theme: ThemeMode = ThemeMode.AUTO,
-    /** Take colours from the wallpaper (Android 12+) instead of Headway's own. */
-    val wallpaper: Boolean = false,
     val override: DayOverride? = null,
     /** Mock time for testing: the preset picked (minutes past midnight) and the clock offset. */
     val mockAt: Int? = null,
@@ -117,7 +115,6 @@ class PrefsStore(private val context: Context) {
         val remindLead = intPreferencesKey("remind_lead")
         val lastWarn = booleanPreferencesKey("last_warn")
         val theme = stringPreferencesKey("theme")
-        val wallpaper = booleanPreferencesKey("wallpaper")
         val override = stringPreferencesKey("override")
         val mockAt = intPreferencesKey("mock_at")
         val coaches = stringPreferencesKey("coaches")
@@ -169,7 +166,6 @@ class PrefsStore(private val context: Context) {
             walk = p[Keys.walk]?.let { runCatching { WalkSpeed.valueOf(it) }.getOrNull() } ?: WalkSpeed.NORMAL,
             lastWarn = p[Keys.lastWarn] ?: true,
             theme = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.AUTO,
-            wallpaper = p[Keys.wallpaper] ?: false,
             override = p[Keys.override]?.let(::decodeOverride),
             mockAt = p[Keys.mockAt],
             mockOffset = if (p[Keys.mockAt] != null) p[Keys.mockOffset] ?: 0L else 0L,
@@ -196,7 +192,6 @@ class PrefsStore(private val context: Context) {
         p.remove(Keys.remindLead)
         p[Keys.lastWarn] = next.lastWarn
         p[Keys.theme] = next.theme.name
-        p[Keys.wallpaper] = next.wallpaper
         val mockAt = next.mockAt
         if (mockAt != null) {
             p[Keys.mockAt] = mockAt

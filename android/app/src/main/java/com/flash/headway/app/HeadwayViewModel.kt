@@ -598,13 +598,6 @@ class HeadwayViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Stops following a trip (and its countdown). */
-    /** Picks an ended trip back up (Undo). */
-    fun resumeTrip(trip: com.flash.headway.app.ActiveTrip) {
-        val route = prefs.value?.routes?.firstOrNull { it.id == trip.routeId } ?: return
-        Alerts.startTrip(getApplication(), route, trip)
-        update { it.copy(trip = trip, reminder = null) }
-    }
-
     fun endTrip() {
         Alerts.stopCountdown(getApplication())
         update { it.copy(trip = null, reminder = null) }
@@ -642,8 +635,6 @@ class HeadwayViewModel(app: Application) : AndroidViewModel(app) {
         Alerts.stopCountdown(getApplication())
         update { it.copy(mockAt = minutes, mockOffset = offset, reminder = null, trip = null) }
     }
-
-    fun setWallpaper(on: Boolean) = update { it.copy(wallpaper = on) }
 
     fun setTheme(mode: ThemeMode) = update { it.copy(theme = mode) }
 

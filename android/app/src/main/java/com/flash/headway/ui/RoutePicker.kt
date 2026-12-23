@@ -375,7 +375,12 @@ fun RouteMenu(
     val hw = LocalHw.current
     HwSheet(onDismiss = onDismiss) { close ->
         // The title stays put while the options scroll under it.
-        SheetHeader(title.replace("→ ", "→\u00A0"))
+        Text(
+            title,
+            style = HwType.sheetTitle,
+            color = hw.text,
+            modifier = Modifier.padding(start = 20.dp, end = 16.dp, bottom = 12.dp),
+        )
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

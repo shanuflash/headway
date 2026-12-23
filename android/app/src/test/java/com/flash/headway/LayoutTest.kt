@@ -211,7 +211,7 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         val j = Schedule().plan(trip.from, trip.to, at(8, 45))!!
         start(j.dep - 4 * MINUTE, Prefs(routes = listOf(trip), coaches = coaches, trip = t))
         shot("trip-board")
-        tap("Change train"); shot("trip-other")
+        tap("Other trains"); shot("trip-other")
         done()
     }
 
@@ -222,7 +222,7 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         shot("trip-riding")
         scroll(420f); shot("trip-riding-2")
         scroll(500f); shot("trip-riding-3")
-        tap("Change train"); shot("trip-riding-other")
+        tap("Other trains"); shot("trip-riding-other")
         done()
     }
 
@@ -260,7 +260,7 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         tap("Delay, 3 min late. Edit"); shot("line-delay")
         back()
         tap("Map"); settle(); shot("map")
-        tap("Card"); shot("card")
+        tap("Metro card"); shot("card")
         scroll(1500f); shot("card-2")
         tap("Settings"); shot("settings")
         scroll(1500f); shot("settings-2")

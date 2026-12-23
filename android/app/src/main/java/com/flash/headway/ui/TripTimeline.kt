@@ -256,43 +256,21 @@ private fun DrawScope.rail(rail: Rail, from: Offset, to: Offset) {
 }
 
 /**
- * "Change train" on a followed trip: the train that's left was missed ([missed], with the next one
- * as [backup]) or another was taken ([onAnother]), or take a different one from [station].
- * [options] is null while they're worked out.
+ * Other ways on from a station of a followed trip: to take another train than the one planned,
+ * or a later one after missing it. [options] is null while they're worked out.
  */
 @Composable
-fun ChangeTrainSheet(
-    station: String?,
-    options: List<com.flash.headway.engine.RouteDeparture>?,
-    onPick: (com.flash.headway.engine.RouteDeparture) -> Unit,
-    missed: Long?,
-    backup: com.flash.headway.engine.RouteDeparture?,
-    onAnother: (() -> Unit)?,
-    onDismiss: () -> Unit,
-) {
+fun TrainOptionsSheet(station: String, options: List<com.flash.headway.engine.RouteDeparture>?, onPick: (com.flash.headway.engine.RouteDeparture) -> Unit, onDismiss: () -> Unit) {
     val hw = LocalHw.current
     HwSheet(onDismiss = onDismiss) { close ->
-        SheetHeader("Change train")
+        Column(Modifier.align(Alignment.CenterHorizontally).padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Other trains", style = HwType.headline, color = hw.text)
+            Text("From ${Network.name(station)}", style = HwType.footnote, color = hw.sub)
+        }
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            val now = buildList<@Composable () -> Unit> {
-                if (missed != null && backup != null) add {
-                    ListRow(onClick = { close { onPick(backup) } }) {
-                        RowText("Missed the ${clock(missed)}", "Next: ${clock(backup.dep)}, arrives ${clock(backup.arr)}", modifier = Modifier.weight(1f))
-                    }
-                }
-                if (onAnother != null) add {
-                    ListRow(onClick = { close(onAnother) }) {
-                        RowText("On another train", modifier = Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = hw.chev, modifier = Modifier.size(20.dp))
-                    }
-                }
-            }
-            if (now.isNotEmpty()) ListCard(now)
-            if (station == null) return@Column
-            if (now.isNotEmpty()) SectionTitle("From ${Network.name(station)}")
             when {
                 options == null -> Footnote("Loading…")
                 options.isEmpty() -> Footnote("No more trains from ${Network.name(station)} today.")
@@ -371,7 +349,10 @@ fun OnTheWaySheet(
             }
             return@HwSheet
         }
-        SheetHeader("Already on board", title)
+        Column(Modifier.align(Alignment.CenterHorizontally).padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Already on board", style = HwType.headline, color = hw.text)
+            Text(title, style = HwType.footnote, color = hw.sub)
+        }
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -388,7 +369,7 @@ fun OnTheWaySheet(
                                 val i = legs.indexOfFirst { it.dep > t }
                                 val where = when {
                                     i < 0 -> "Arrives ${clock(d.arr)}"
-                                    else -> "Change at ${Network.name(legs[i].from)} · ${legShort(legs[i])} ${clock(legs[i].dep)} · arrives\u00A0${clock(d.arr)}"
+                                    else -> "Change at ${Network.name(legs[i].from)} · ${legShort(legs[i])} ${clock(legs[i].dep)} · arrives ${clock(d.arr)}"
                                 }
                                 ListRow(onClick = { close { onPick(d) } }) {
                                     Box(Modifier.size(10.dp).clip(CircleShape).background(legsBrush(legs, hw)))

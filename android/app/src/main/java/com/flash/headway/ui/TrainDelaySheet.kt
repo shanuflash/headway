@@ -92,7 +92,10 @@ fun TrainDelaySheet(
 
     HwSheet(onDismiss = onDismiss) { close ->
         // The heading stays put; everything under it scrolls on a short screen.
-        SheetHeader(title, subtitle)
+        Column(Modifier.align(Alignment.CenterHorizontally).padding(horizontal = 16.dp).padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = HwType.headline, color = hw.text)
+            Text(subtitle, style = HwType.footnote, color = hw.sub)
+        }
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
