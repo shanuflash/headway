@@ -9,6 +9,7 @@ import com.flash.headway.app.followTrip
 import com.flash.headway.app.followOf
 import com.flash.headway.app.tripsOnTheWay
 import com.flash.headway.app.tripFrom
+import com.flash.headway.app.trainsFrom
 import com.flash.headway.app.backupFor
 import com.flash.headway.app.nextLeg
 import com.flash.headway.engine.IST
@@ -141,5 +142,19 @@ class FollowTripTest {
         val joined = t.copy(from = "alandur")
         assertEquals(joined, decodeTrip(encodeTrip(joined)))
         assertNull(decodeTrip("a>b|BLUE:FWD|1731900000000|nowhere"))
+    }
+
+    /** From a change station, a train with one more change is offered beside the direct ones. */
+    @Test
+    fun otherTrainsIncludeOnesWithAChange() {
+        val r = SavedRoute("poonamallee-bypass", "airport")
+        val opts = Schedule().trainsFrom(r, "vadapalani", at(9, 26))
+        val lines = opts.map { it.legs!!.first().trip.lineDirKey.substringBefore(':') }.toSet()
+        assertTrue("$lines", lines.containsAll(setOf("GREEN", "INTER")))
+        assertEquals(opts.sortedBy { it.dep }, opts)
+        // Never a train the wrong way that only comes back through the same station.
+        assertTrue(opts.none { o -> o.legs!!.drop(1).any { l -> l.stops.any { it.station == "vadapalani" } } })
+        // Whatever is picked, following it stays on that train.
+        opts.forEach { o -> assertEquals(o.dep, Schedule().followTrip(r, followOf(r, o, "vadapalani")!!, emptyMap())!!.dep) }
     }
 }

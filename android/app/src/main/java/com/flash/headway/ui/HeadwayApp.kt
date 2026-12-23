@@ -354,7 +354,12 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
             onTab = { tab = it },
             showFab = tab == Tab.ROUTES && prefs.routes.isNotEmpty(),
             onAdd = { picker = Picker.ADD },
-            modifier = Modifier.align(Alignment.BottomCenter),
+            // The page fades out behind the bar, so rows don't show through the gaps around it.
+            modifier = Modifier.align(Alignment.BottomCenter).then(
+                if (tab == Tab.MAP) Modifier else Modifier.background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to hw.bg.copy(alpha = 0f), 0.35f to hw.bg.copy(alpha = 0.9f), 1f to hw.bg),
+                ),
+            ).padding(top = 24.dp),
         )
 
         picker?.let { mode ->
@@ -746,12 +751,12 @@ private data class TrainDelayTarget(val routeId: String, val at: Long, val type:
 /** Each train of a trip with changes (its line and direction), in order; none for a direct train. */
 private fun tripLines(legs: List<Leg>?, hw: HwColors): List<TripLine> {
     if (legs == null || legs.size < 2) return emptyList()
-    return legs.distinctBy { it.trip.lineDirKey }.mapIndexed { i, leg ->
+    return legs.distinctBy { it.trip.lineDirKey }.map { leg ->
         TripLine(
             key = leg.trip.lineDirKey,
-            name = "${legShort(leg)} towards ${Network.name(lineTerminal(leg.trip.route, leg.trip.dir))}",
+            name = legShort(leg),
             colors = legColors(leg, hw),
-            boards = if (i == 0 && leg.from == legs.first().from) "From ${Network.name(leg.from)}" else "Change at ${Network.name(leg.from)}",
+            boards = "Towards ${Network.name(lineTerminal(leg.trip.route, leg.trip.dir))}",
         )
     }
 }

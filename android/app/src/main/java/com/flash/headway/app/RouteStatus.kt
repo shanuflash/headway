@@ -185,6 +185,20 @@ fun Schedule.tripsOnTheWay(route: SavedRoute, now: Long, station: String = route
         .sortedByDescending { it.dep }
 
 /**
+ * The next [count] trains from [station] that get to [route]'s end, whatever the line: unlike
+ * the planner's list, a train with a change is kept beside a direct one that arrives as early.
+ * Left out: trains that head back through [station], and ones a later train beats clearly.
+ */
+fun Schedule.trainsFrom(route: SavedRoute, station: String, after: Long, count: Int = 8): List<RouteDeparture> {
+    val all = departures(station, after, 60)
+        .distinctBy { it.trip }
+        .mapNotNull { d -> planOnTrain(station, route.to, d.at, d.trip.lineDirKey) }
+        .filter { j -> j.legs.drop(1).none { l -> l.stops.any { it.station == station } } }
+        .map { it.asDeparture() }
+    return all.filter { d -> all.none { it.dep > d.dep && it.arr + 5 * MINUTE < d.arr } }.take(count)
+}
+
+/**
  * The [ActiveTrip] that follows departure [d] on [route]: its first train, by its timetabled
  * time. [from] is where it starts when that isn't the route's start (joining partway).
  */

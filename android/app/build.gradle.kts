@@ -58,6 +58,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        all { it.maxHeapSize = "3g" }
+    }
+
     packaging.resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
 }
 
@@ -90,4 +95,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation("junit:junit:4.13.2")
+    // LayoutTest runs the real app at phone sizes off-device, to catch text that wraps or is cut.
+    testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation("androidx.test:core-ktx:1.7.0")
+    testImplementation("androidx.compose.ui:ui-test-junit4:1.12.0")
 }

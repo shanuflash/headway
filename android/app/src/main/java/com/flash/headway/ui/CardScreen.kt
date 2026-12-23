@@ -61,14 +61,14 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 
-private sealed interface Read {
+internal sealed interface Read {
     data object Waiting : Read
     data object Reading : Read
     data class Done(val paise: Long, val at: Long, val trips: List<NcmcReader.Trip> = emptyList(), val log: List<String> = emptyList()) : Read
     data class Failed(val message: String, val log: List<String>) : Read
 }
 
-private enum class NfcState { ON, OFF, MISSING }
+internal enum class NfcState { ON, OFF, MISSING }
 
 private tailrec fun Context.activity(): Activity? = when (this) {
     is Activity -> this
@@ -177,7 +177,7 @@ fun ColumnScope.CardScreen(now: () -> Long) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BalanceCard(read: Read, fresh: Boolean, listening: Boolean, nfcState: NfcState, onReadAgain: () -> Unit) {
+internal fun BalanceCard(read: Read, fresh: Boolean, listening: Boolean, nfcState: NfcState, onReadAgain: () -> Unit) {
     val hw = LocalHw.current
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -257,7 +257,7 @@ private fun BalanceCard(read: Read, fresh: Boolean, listening: Boolean, nfcState
 
 /** The card's recent taps, newest first: where, when, and the fare taken. */
 @Composable
-private fun TripList(trips: List<NcmcReader.Trip>) {
+internal fun TripList(trips: List<NcmcReader.Trip>) {
     val hw = LocalHw.current
     val today = java.time.LocalDate.now(com.flash.headway.engine.IST)
     val dayFormat = java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.US)

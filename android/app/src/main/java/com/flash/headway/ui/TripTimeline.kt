@@ -286,7 +286,7 @@ fun TrainOptionsSheet(station: String, options: List<com.flash.headway.engine.Ro
                                         "${clock(d.dep)}${first?.let { " · ${legLineName(it)} towards ${Network.name(it.trip.dest)}" }.orEmpty()}",
                                         style = HwType.body,
                                         color = hw.text,
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                     )
                                     Text(
@@ -378,7 +378,7 @@ fun OnTheWaySheet(
                                             "${clock(d.dep)} · ${legLineName(legs.first())} towards ${Network.name(legs.first().trip.dest)}",
                                             style = HwType.body,
                                             color = hw.text,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                         )
                                         Text(where, style = HwType.footnote, color = hw.sub)

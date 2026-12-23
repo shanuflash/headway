@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -86,6 +88,8 @@ private fun NetworkMap(onStation: (String) -> Unit) {
     val labelStyle = TextStyle(fontFamily = com.flash.headway.ui.theme.SansFlex, fontSize = 22.sp, fontWeight = FontWeight.Medium, color = hw.text)
     val zoomSpec = androidx.compose.material3.MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
+    val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current).toFloat()
+    val bottomInset = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current).toFloat()
     BoxWithConstraints(Modifier.fillMaxSize().background(hw.hero)) {
         val widthPx = constraints.maxWidth.toFloat()
         val heightPx = constraints.maxHeight.toFloat()
@@ -203,14 +207,24 @@ private fun NetworkMap(onStation: (String) -> Unit) {
                         drawCircle(hw.line(lines.first()), 8f * s, o, style = Stroke(5f * s))
                     }
                 }
+                // Nor under what floats over the map: the title card, zoom buttons, credit and bar.
+                fun covered(l: Float, t: Float, r: Float, b: Float) {
+                    placed += androidx.compose.ui.geometry.Rect(l - pan.x, t - pan.y, r - pan.x, b - pan.y)
+                }
+                val floor = size.height - bottomInset
+                covered(0f, 0f, size.width, topInset + 96.dp.toPx())
+                covered(size.width - 88.dp.toPx(), floor - 216.dp.toPx(), size.width, floor)
+                covered(0f, floor - 120.dp.toPx(), 212.dp.toPx() * fontScale, floor)
+                covered(0f, floor - 88.dp.toPx(), size.width, size.height)
                 order.forEach { (id, p) ->
                     val o = at(id)
+                    val gap = if (Network.stations.getValue(id).lines.size > 1) 22f else 14f
                     // Never smaller than legible, whatever the zoom.
                     val text = measurer.measure(Network.name(id), labelStyle.copy(fontSize = maxOf((20f * s).toSp().value, 10f).sp))
                     val w = text.size.width.toFloat()
                     val h = text.size.height.toFloat()
-                    val right = Offset(o.x + 14f * s, o.y - h / 2)
-                    val left = Offset(o.x - 14f * s - w, o.y - h / 2)
+                    val right = Offset(o.x + gap * s, o.y - h / 2)
+                    val left = Offset(o.x - gap * s - w, o.y - h / 2)
                     val preferred = when (p.third) {
                         'l' -> left
                         'a' -> Offset(o.x + 10f * s, o.y - 12f * s - h)
@@ -285,7 +299,11 @@ private fun NetworkMap(onStation: (String) -> Unit) {
 @Composable
 private fun MapKey() {
     val hw = LocalHw.current
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         listOf(Line.BLUE, Line.GREEN, Line.YELLOW).forEach { line ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(14.dp, 4.dp).clip(CircleShape).background(hw.line(line)))

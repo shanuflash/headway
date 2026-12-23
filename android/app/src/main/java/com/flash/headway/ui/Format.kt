@@ -11,7 +11,12 @@ private val H12_TIME = DateTimeFormatter.ofPattern("h:mm", Locale.US)
 private val AMPM = DateTimeFormatter.ofPattern("a", Locale.US)
 
 /** "8:13 AM": 12-hour, in IST. */
-fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(IST).format(H12)
+/** With a no-break space, so a line never wraps between the time and its AM/PM. */
+fun clock(ms: Long): String = Instant.ofEpochMilli(ms).atZone(IST).format(H12).replace(' ', '\u00A0')
+
+/** "2026-11-24" as "24 Nov 2026". */
+fun dateLabel(iso: String): String =
+    java.time.LocalDate.parse(iso).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH)).replace(' ', '\u00A0')
 
 /** "8:13" without AM/PM, for big numerals and tight spots. */
 fun clockTime(ms: Long): String = Instant.ofEpochMilli(ms).atZone(IST).format(H12_TIME)

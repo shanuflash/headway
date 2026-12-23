@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.flash.headway.app.Prefs
 import com.flash.headway.app.ThemeMode
 import com.flash.headway.data.BandKind
@@ -127,7 +128,7 @@ fun ColumnScope.LinesScreen(
     LineCard("Yellow Line", RouteId.YELLOW, hw.yellow, spec.yellow, nowMin, lineDelays, onLineDelay, boards[RouteId.YELLOW], now, { onPickStation(RouteId.YELLOW) }, onDelayChip)
     Footnote(
         (if (spec.loop != null) "Weekday peaks add short loops every 3 min, Washermenpet to Alandur. " else "") +
-            "CMRL timetable, ${Timetable.PUBLISHED}.",
+            "CMRL timetable, ${dateLabel(Timetable.PUBLISHED)}.",
     )
 }
 
@@ -196,7 +197,7 @@ private fun LineCard(
                 val dirTitle = "Towards ${Network.name(end)}"
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text(dirTitle, style = HwType.subheadStrong, color = hw.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(dirTitle, style = HwType.subheadStrong, color = hw.text)
                         val tick = rememberTick(now, 10_000)
                         Text(nextText(board, dir, end, tick), style = HwType.footnote, color = hw.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -447,7 +448,7 @@ fun ColumnScope.SettingsScreen(
             ListRow(onClick = actions.openTimetable) {
                 LeadIcon(Icons.Rounded.CalendarMonth)
                 Text("Official timetable", style = HwType.body, color = hw.text, modifier = Modifier.weight(1f))
-                Text(Timetable.PUBLISHED, style = HwType.subhead, color = hw.sub)
+                Text(dateLabel(Timetable.PUBLISHED), style = HwType.subhead, color = hw.sub)
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = hw.chev, modifier = Modifier.size(20.dp))
             }
         }),
@@ -572,10 +573,16 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
                 colors = ToggleButtonDefaults.colors(checkedContainerColor = hw.secondary, checkedContentColor = hw.onSecondary),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp),
             ) {
-                if (on) Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp).padding(end = 2.dp))
-                Text(label, maxLines = 1, overflow = TextOverflow.Clip)
+                // With many options the fill alone marks the chosen one: a tick would crowd the label.
+                if (on && options.size <= 3) Icon(Icons.Rounded.Check, null, modifier = Modifier.size(18.dp).padding(end = 2.dp))
+                Text(
+                    label,
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                )
             }
         }
     }

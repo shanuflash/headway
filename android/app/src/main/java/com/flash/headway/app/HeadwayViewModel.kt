@@ -587,7 +587,7 @@ class HeadwayViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun optionsFrom(route: SavedRoute, station: String, after: Long): List<com.flash.headway.engine.RouteDeparture> =
         withContext(engineThread) {
             val p = prefs.value ?: return@withContext emptyList()
-            engine(p).journeys(station, route.to, after, 5).map { it.asDeparture() }
+            engine(p).trainsFrom(route, station, after)
         }
 
     /** Follows [d] instead (a backup, or another train picked): from its first station on. */

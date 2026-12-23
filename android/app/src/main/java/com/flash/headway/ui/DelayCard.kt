@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -331,7 +332,7 @@ fun LineDelayRow(title: String, sub: String?, colors: List<Color>?, value: Int, 
         },
         label = "line delay tone",
     )
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (colors != null) {
             Box(
                 Modifier.size(10.dp).clip(CircleShape).background(
@@ -343,7 +344,8 @@ fun LineDelayRow(title: String, sub: String?, colors: List<Color>?, value: Int, 
             Text(title, style = HwType.subheadStrong, color = hw.text)
             if (sub != null) Text(sub, style = HwType.footnote, color = hw.sub)
         }
-        StepButton(Icons.Rounded.Remove, "$title: 1 min earlier", enabled = value > -DELAY_MAX) { onChange(value - 1) }
+        val what = listOfNotNull(title, sub).joinToString(" ")
+        StepButton(Icons.Rounded.Remove, "$what: 1 min earlier", enabled = value > -DELAY_MAX) { onChange(value - 1) }
         Text(
             shortDelay(value),
             style = HwType.footnote.copy(fontWeight = FontWeight.SemiBold),
@@ -351,12 +353,12 @@ fun LineDelayRow(title: String, sub: String?, colors: List<Color>?, value: Int, 
             textAlign = TextAlign.Center,
             maxLines = 1,
             modifier = Modifier
-                .size(width = 84.dp, height = 32.dp)
+                .widthIn(min = 64.dp).height(32.dp)
                 .clip(CircleShape)
                 .press(enabled = value != 0, scaleTo = 0.94f) { onChange(0) }
                 .wrapContentHeight()
                 .semantics { stateDescription = delayText(value) },
         )
-        StepButton(Icons.Rounded.Add, "$title: 1 min later", enabled = value < DELAY_MAX) { onChange(value + 1) }
+        StepButton(Icons.Rounded.Add, "$what: 1 min later", enabled = value < DELAY_MAX) { onChange(value + 1) }
     }
 }

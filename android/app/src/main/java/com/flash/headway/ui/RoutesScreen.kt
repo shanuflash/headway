@@ -453,11 +453,9 @@ private fun RouteCard(s: RouteStatus, prefs: Prefs, now: () -> Long, actions: Ro
             ) { shown ->
                 // A small label: the countdown is what leads the card.
                 Text(
-                    "${Network.name(shown.from)} → ${Network.name(shown.to)}",
+                    "${Network.name(shown.from)} →\u00A0${Network.name(shown.to)}",
                     style = HwType.headline.copy(fontWeight = FontWeight.Bold),
                     color = hw.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             // Standard button group: countdown (a toggle that morphs squarer when on), reverse, options.
@@ -672,15 +670,20 @@ private fun Hero(s: RouteStatus, d: RouteDeparture, i: Int, prefs: Prefs, now: (
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (label != null) Text(label, style = HwType.subheadStrong, color = if (warn) hw.onWarnBg else hw.sub)
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.weight(1f)) {
+        // On a narrow screen or with large text, the arrival drops below instead of squeezing the clock.
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.Bottom,
+        ) {
+            Box {
                 if (tomorrow) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val lastDep = remember { mutableLongStateOf(d.dep) }
                         val later = d.dep > lastDep.longValue
                         SideEffect { lastDep.longValue = d.dep }
                         RollingText(clockTime(d.dep), HwType.bigClock, hw.text, up = later)
-                        Text(clockAmPm(d.dep), style = HwType.bigUnit, color = hw.sub, modifier = Modifier.padding(bottom = 8.dp))
+                        Text(clockAmPm(d.dep), style = HwType.bigUnit, color = hw.sub, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 8.dp))
                     }
                 } else {
                     HeroCountdown(d.dep, now)
@@ -725,6 +728,7 @@ private fun LineBadges(d: RouteDeparture, platform: String?, coach: Coach?, show
         androidx.compose.foundation.layout.FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             legs.forEachIndexed { k, leg ->
                 if (k > 0) Text("›", style = HwType.subhead, color = hw.sub)
@@ -750,7 +754,7 @@ private fun LineBadges(d: RouteDeparture, platform: String?, coach: Coach?, show
                     coach?.let { append(" · ${it.label.replaceFirstChar { c -> c.uppercase() }} coach") }
                     if (showDelay && d.timetabled != null && d.delay != 0) {
                         append(" · ")
-                        withStyle(SpanStyle(color = if (d.delay > 0) hw.warn else hw.info)) { append(delayText(d.delay).lowercase()) }
+                        withStyle(SpanStyle(color = if (d.delay > 0) hw.warn else hw.tint)) { append(delayText(d.delay).lowercase()) }
                     }
                 },
                 style = HwType.footnote,
@@ -913,7 +917,7 @@ private fun TripHero(
         i == 0 -> {
             label = "Board at ${Network.name(leg.from)}"
             target = leg.dep
-            lines += "${legLineName(leg)} towards ${Network.name(leg.trip.dest)} · ${clock(leg.dep)}"
+            lines += "${clock(leg.dep)} · ${legLineName(leg)} towards ${Network.name(leg.trip.dest)}"
             listOfNotNull(legPlatform(leg), coach(leg, true)).takeIf { it.isNotEmpty() }?.let { lines += it.joinToString(" · ") }
         }
         else -> {
@@ -921,51 +925,48 @@ private fun TripHero(
             val walk = changeMinutes(leg.from, prefs.walk)
             label = "Change at ${Network.name(leg.from)}"
             target = leg.dep
-            lines += "${legLineName(leg)} towards ${Network.name(leg.trip.dest)} · ${clock(leg.dep)}"
+            lines += "${clock(leg.dep)} · ${legLineName(leg)} towards ${Network.name(leg.trip.dest)}"
             val getOff = if (t < prev.arr) "Get off at ${clock(prev.arr)}" else null
             lines += listOfNotNull(getOff, "$walk min walk", legPlatform(leg), coach(leg, false)).joinToString(" · ")
         }
     }
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(com.flash.headway.ui.theme.HwShape.largeIncreased).background(hw.fill2)
-            .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Column(
+        Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(HwShape.largeIncreased).background(hw.fill2).padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.NotificationsActive, null, tint = hw.tint, modifier = Modifier.size(18.dp))
-                Text(label, style = HwType.subheadStrong, color = hw.text)
-            }
-            LiveCountdown(target, now, hw.text)
-            lines.forEach { Text(it, style = HwType.subhead, color = hw.sub) }
-            // A train is only known to be missed once it's gone: while it's on its way, offer the
-            // next way on from where it was to be boarded. Other trains for the one still to catch.
-            val riding = trip.ridingLeg(t)
-            if (riding != null && backup != null) {
-                Text("If missed: ${clock(backup.dep)} · arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
-            }
-            val boardedAt = riding?.from ?: leg?.from
-            if (boardedAt != null) {
-                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (riding != null && backup != null) TripPill("Missed the ${clock(riding.dep)}") { onMissed(backup) }
-                    if (riding != null) TripPill("On another train") { onAnother(riding.from) }
-                    // Only trains that can be reached: still on the way, after arriving and walking over.
-                    if (leg != null) {
-                        val ready = if (i > 0) maxOf(t, legs[i - 1].arr + changeMinutes(leg.from, prefs.walk) * MINUTE) else t
-                        TripPill("Other trains") { onOther(leg.from, ready) }
-                    }
-                }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Rounded.NotificationsActive, null, tint = hw.tint, modifier = Modifier.size(18.dp))
+            Text(label, style = HwType.subheadStrong, color = hw.text, modifier = Modifier.weight(1f))
+            FilledTonalIconButton(
+                onClick = onEnd,
+                shapes = IconButtonDefaults.shapes(),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = hw.fill, contentColor = hw.text),
+            ) {
+                Icon(Icons.Rounded.Close, contentDescription = "End trip")
             }
         }
-        FilledTonalIconButton(
-            onClick = onEnd,
-            shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
-            colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
-        ) {
-            Icon(Icons.Rounded.Close, contentDescription = "End trip")
+        LiveCountdown(target, now, hw.text)
+        lines.forEach { Text(it, style = HwType.subhead, color = hw.sub) }
+        // A train is only known to be missed once it's gone: while it's on its way, offer the
+        // next way on from where it was to be boarded. Other trains for the one still to catch.
+        val riding = trip.ridingLeg(t)
+        if (riding != null || leg != null) {
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                // Only trains that can be reached: still on the way, after arriving and walking over.
+                if (leg != null) {
+                    val ready = if (i > 0) maxOf(t, legs[i - 1].arr + changeMinutes(leg.from, prefs.walk) * MINUTE) else t
+                    TripPill("Other trains") { onOther(leg.from, ready) }
+                }
+                if (riding != null) TripPill("On another train") { onAnother(riding.from) }
+                if (riding != null && backup != null) TripPill("Missed the ${clock(riding.dep)}") { onMissed(backup) }
+            }
+        }
+        if (riding != null && backup != null) {
+            Text("Next after the ${clock(riding.dep)}: ${clock(backup.dep)}, arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
         }
     }
 }
@@ -974,7 +975,7 @@ private fun TripHero(
 @Composable
 private fun TripPill(text: String, onClick: () -> Unit) {
     androidx.compose.material3.FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes(), contentPadding = ButtonDefaults.SmallContentPadding) {
-        Text(text, style = HwType.subheadStrong)
+        Text(text, style = HwType.subheadStrong, maxLines = 1, softWrap = false)
     }
 }
 
@@ -1038,7 +1039,7 @@ private fun DelayRow(delay: Int, own: Boolean, onClick: () -> Unit) {
     val hw = LocalHw.current
     val tone = when {
         delay > 0 -> hw.warn
-        delay < 0 -> hw.info
+        delay < 0 -> hw.tint
         else -> hw.sub
     }
     Row(
