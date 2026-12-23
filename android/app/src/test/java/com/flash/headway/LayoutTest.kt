@@ -1,5 +1,9 @@
 package com.flash.headway
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextReplacement
+import org.junit.Assert.assertEquals
 import com.flash.headway.ui.theme.LocalHw
 import com.flash.headway.ui.theme.HeadwayTheme
 import com.flash.headway.ui.TripList
@@ -175,6 +179,9 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         scroll(500f); shot("details-2")
         tap("Already on board?"); shot("on-board")
         tap("Start from another station"); shot("join")
+        rule.onAllNodes(hasSetTextAction())[0].performTextReplacement("aland")
+        settle(); shot("join-search")
+        assertEquals("Alandur listed once", 1, rule.onAllNodes(hasText("Arignar Anna Alandur") and hasClickAction()).fetchSemanticsNodes().size)
         done()
     }
 

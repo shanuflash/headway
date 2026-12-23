@@ -345,7 +345,7 @@ fun OnTheWaySheet(
             }
             SearchField(query) { query = it }
             Box(Modifier.weight(1f, fill = false)) {
-                StationList(query) { station -> close { onJoinAt(station, minutes) } }
+                StationList(query, except = to) { station -> close { onJoinAt(station, minutes) } }
             }
             return@HwSheet
         }

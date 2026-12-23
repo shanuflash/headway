@@ -234,16 +234,21 @@ private val listPadding: PaddingValues
         return PaddingValues(start = 16.dp, end = 16.dp, bottom = nav + 24.dp)
     }
 
+/**
+ * Every station by line. Browsing, an interchange is under each of its lines; searching, it's
+ * listed once, under its first line and tagged with the others. [except] is left out.
+ */
 @Composable
-internal fun StationList(query: String, onPick: (String) -> Unit) {
+internal fun StationList(query: String, except: String? = null, onPick: (String) -> Unit) {
     val hw = LocalHw.current
     val q = query.trim().lowercase()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
         var order = 0
+        val listed = HashSet<String>()
         Network.pickerGroups.forEach { (line, ids) ->
             val shown = ids.filter { id ->
                 val st = Network.stations.getValue(id)
-                q.isEmpty() || st.name.lowercase().contains(q) || st.long.orEmpty().lowercase().contains(q)
+                id != except && (q.isEmpty() || ((st.name.lowercase().contains(q) || st.long.orEmpty().lowercase().contains(q)) && listed.add(id)))
             }
             if (shown.isNotEmpty()) {
                 item(key = "h-${line.name}") { GroupHeading(line, line.label) }
@@ -279,8 +284,11 @@ private fun DestinationList(from: String, query: String, onPick: (String) -> Uni
     val changes = remember(from) { transferDestinations(from) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
         var order = 0
+        // Searching, a station reached in more than one direction is listed once, the quickest way.
+        val quickest = direct.flatMapIndexed { gi, g -> g.stations.map { (id, minutes) -> Triple(id, gi, minutes) } }
+            .groupBy { it.first }.mapValues { (_, ways) -> ways.minBy { it.third }.second }
         direct.forEachIndexed { gi, g ->
-            val shown = g.stations.filter { matches(it.first) }
+            val shown = g.stations.filter { matches(it.first) && (q.isEmpty() || quickest[it.first] == gi) }
             if (shown.isEmpty()) return@forEachIndexed
             item(key = "dh-$gi") { GroupHeading(g.line, "Towards ${g.terminals.joinToString(" or ") { Network.name(it) }}") }
             val base = order

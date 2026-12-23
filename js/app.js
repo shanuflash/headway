@@ -1511,10 +1511,14 @@ function mountSearch(sheet) {
   if (!input || !body) return;
   input.addEventListener('input', () => {
     const q = input.value.trim().toLowerCase();
+    // Browsing, an interchange is under each of its lines; searching, it's listed once.
+    const listed = new Set();
     body.querySelectorAll('.group').forEach((g) => {
       let any = false;
       g.querySelectorAll('[data-search]').forEach((row) => {
-        const hit = !q || row.dataset.search.includes(q);
+        const id = row.dataset.board ?? row.dataset.dest;
+        const hit = !q || (row.dataset.search.includes(q) && !listed.has(id));
+        if (hit) listed.add(id);
         row.hidden = !hit;
         any ||= hit;
       });
