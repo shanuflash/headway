@@ -148,11 +148,24 @@ fun TopBar(left: @Composable RowScope.() -> Unit = {}, right: @Composable RowSco
 
 /** The large flexible app bar's title area. */
 @Composable
-fun LargeTitle(title: String, subtitle: (@Composable () -> Unit)? = null) {
+fun LargeTitle(title: String, action: (@Composable () -> Unit)? = null, subtitle: (@Composable () -> Unit)? = null) {
     val hw = LocalHw.current
-    Column(Modifier.autoStagger().padding(start = 4.dp, end = 4.dp, top = 40.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = HwType.largeTitle, color = hw.text)
+    Column(Modifier.autoStagger().padding(start = 4.dp, end = 4.dp, top = 16.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = HwType.largeTitle, color = hw.text, modifier = Modifier.weight(1f))
+            action?.invoke()
+        }
         subtitle?.invoke()
+    }
+}
+
+/** A bottom sheet's heading: always the same place, size and spacing. */
+@Composable
+fun SheetHeader(title: String, sub: String? = null, modifier: Modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)) {
+    val hw = LocalHw.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = HwType.sheetTitle, color = hw.text)
+        if (sub != null) Text(sub, style = HwType.subhead, color = hw.sub)
     }
 }
 
@@ -301,7 +314,7 @@ fun BigCountdown(msLeft: Long, color: Color? = null) {
         RollingText(number, HwType.big, if (number == "Now") hw.tint else color ?: hw.text, up)
         // The unit follows the number's colour when one is given (the trip hero sits on its own
         // light container, where the theme's grey vanishes), a little softer than the digits.
-        if (unit.isNotEmpty()) Text(unit, style = HwType.bigUnit, color = color?.copy(alpha = 0.7f) ?: hw.sub, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 8.dp))
+        if (unit.isNotEmpty()) Text(unit, style = HwType.bigUnit, color = color?.copy(alpha = 0.7f) ?: hw.sub, maxLines = 1, softWrap = false, modifier = Modifier.padding(bottom = 13.dp))
     }
 }
 

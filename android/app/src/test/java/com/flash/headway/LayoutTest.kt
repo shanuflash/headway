@@ -1,5 +1,7 @@
 package com.flash.headway
 
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextReplacement
@@ -93,7 +95,7 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         RuntimeEnvironment.setFontScale(fontScale)
         runCatching { androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build()) }
         runBlocking {
-            PrefsStore(app).update { prefs.copy(theme = ThemeMode.DARK, mockAt = 1, mockOffset = now - System.currentTimeMillis()) }
+            PrefsStore(app).update { prefs.copy(theme = if (prefs.theme == ThemeMode.LIGHT) ThemeMode.LIGHT else ThemeMode.DARK, mockAt = 1, mockOffset = now - System.currentTimeMillis()) }
         }
         rule.mainClock.autoAdvance = false
         scenario = ActivityScenario.launch(MainActivity::class.java)
@@ -209,7 +211,7 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         val j = Schedule().plan(trip.from, trip.to, at(8, 45))!!
         start(j.dep - 4 * MINUTE, Prefs(routes = listOf(trip), coaches = coaches, trip = t))
         shot("trip-board")
-        tap("Other trains"); shot("trip-other")
+        tap("Change train"); shot("trip-other")
         done()
     }
 
@@ -220,7 +222,7 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         shot("trip-riding")
         scroll(420f); shot("trip-riding-2")
         scroll(500f); shot("trip-riding-3")
-        tap("Other trains"); shot("trip-riding-other")
+        tap("Change train"); shot("trip-riding-other")
         done()
     }
 
@@ -258,7 +260,7 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         tap("Delay, 3 min late. Edit"); shot("line-delay")
         back()
         tap("Map"); settle(); shot("map")
-        tap("Metro card"); shot("card")
+        tap("Card"); shot("card")
         scroll(1500f); shot("card-2")
         tap("Settings"); shot("settings")
         scroll(1500f); shot("settings-2")
@@ -301,6 +303,31 @@ class LayoutTest(private val size: String, private val fontScale: Float) {
         }
         settle(30)
         shot("card-read")
+        done()
+    }
+
+    @Test
+    fun light() {
+        start(at(22, 25), Prefs(routes = listOf(direct, trip), theme = ThemeMode.LIGHT, lineDelays = mapOf("BLUE:FWD" to 3)))
+        shot("light")
+        tap("Route options"); shot("light-menu")
+        back()
+        tap("Lines"); shot("light-lines")
+        tap("Map"); shot("light-map")
+        done()
+    }
+
+    @Test
+    fun station() {
+        start(at(9, 17), Prefs(routes = listOf(direct)))
+        tap("Map")
+        // The map opens centred; try taps down the middle until a station's sheet opens.
+        for (y in 45..80 step 2) for (x in 40..80 step 4) {
+            if (rule.onAllNodes(hasText("Next trains", substring = true) or hasText("Route from here")).fetchSemanticsNodes().isNotEmpty()) break
+            rule.onAllNodes(isRoot())[0].performTouchInput { click(percentOffset(x / 100f, y / 100f)) }
+            settle(3)
+        }
+        settle(); shot("station")
         done()
     }
 }

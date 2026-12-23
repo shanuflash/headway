@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
-            HeadwayTheme(dark) {
+            HeadwayTheme(dark, wallpaper = prefs?.wallpaper == true) {
                 val loaded = prefs
                 if (loaded != null) {
                     HeadwayApp(vm, loaded, route, onRouteOpened = { openRoute.value = null })

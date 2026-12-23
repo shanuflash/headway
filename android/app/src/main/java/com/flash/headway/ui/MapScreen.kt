@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
@@ -89,7 +89,6 @@ private fun NetworkMap(onStation: (String) -> Unit) {
     val zoomSpec = androidx.compose.material3.MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
 
     val topInset = androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(androidx.compose.ui.platform.LocalDensity.current).toFloat()
-    val bottomInset = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(androidx.compose.ui.platform.LocalDensity.current).toFloat()
     BoxWithConstraints(Modifier.fillMaxSize().background(hw.hero)) {
         val widthPx = constraints.maxWidth.toFloat()
         val heightPx = constraints.maxHeight.toFloat()
@@ -211,11 +210,10 @@ private fun NetworkMap(onStation: (String) -> Unit) {
                 fun covered(l: Float, t: Float, r: Float, b: Float) {
                     placed += androidx.compose.ui.geometry.Rect(l - pan.x, t - pan.y, r - pan.x, b - pan.y)
                 }
-                val floor = size.height - bottomInset
+                val floor = size.height
                 covered(0f, 0f, size.width, topInset + 96.dp.toPx())
-                covered(size.width - 88.dp.toPx(), floor - 216.dp.toPx(), size.width, floor)
-                covered(0f, floor - 120.dp.toPx(), 212.dp.toPx() * fontScale, floor)
-                covered(0f, floor - 88.dp.toPx(), size.width, size.height)
+                covered(size.width - 88.dp.toPx(), floor - 136.dp.toPx(), size.width, floor)
+                covered(0f, floor - 40.dp.toPx(), 212.dp.toPx() * fontScale, floor)
                 order.forEach { (id, p) ->
                     val o = at(id)
                     val gap = if (Network.stations.getValue(id).lines.size > 1) 22f else 14f
@@ -269,8 +267,7 @@ private fun NetworkMap(onStation: (String) -> Unit) {
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .staggerIn(2)
-                .navigationBarsPadding()
-                .padding(end = 16.dp, bottom = 96.dp),
+                .padding(end = 16.dp, bottom = 16.dp),
         ) {
             androidx.compose.material3.IconButton(onClick = { zoomBy(1.6f) }, enabled = zoom < maxZoom, shapes = androidx.compose.material3.IconButtonDefaults.shapes()) {
                 Icon(Icons.Rounded.Add, contentDescription = "Zoom in")
@@ -286,8 +283,7 @@ private fun NetworkMap(onStation: (String) -> Unit) {
             color = hw.sub,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .navigationBarsPadding()
-                .padding(start = 16.dp, bottom = 92.dp)
+                .padding(start = 12.dp, bottom = 12.dp)
                 .clip(com.flash.headway.ui.theme.HwShape.small)
                 .background(hw.hero.copy(alpha = 0.8f))
                 .padding(horizontal = 8.dp, vertical = 2.dp),
@@ -323,10 +319,7 @@ fun StationSheet(id: String, boards: List<StationBoard>, now: () -> Long, onRout
     val hw = LocalHw.current
     HwSheet(onDismiss = onDismiss) { close ->
         // The name stays put; an interchange's many directions scroll under it.
-        Column(Modifier.align(Alignment.CenterHorizontally).padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(Network.name(id), style = HwType.headline, color = hw.text)
-            Text(Network.stations.getValue(id).lines.joinToString(" · ") { it.label }, style = HwType.footnote, color = hw.sub)
-        }
+        SheetHeader(Network.name(id), Network.stations.getValue(id).lines.joinToString(" · ") { it.label })
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -348,18 +341,19 @@ fun StationSheet(id: String, boards: List<StationBoard>, now: () -> Long, onRout
                     if (b.trains.isEmpty()) {
                         Text("No more trains today", style = HwType.subhead, color = hw.sub)
                     } else {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             b.trains.forEach { (d, to) ->
                                 Column(
-                                    Modifier.weight(1f).clip(HwShape.largeIncreased).background(hw.fill).edge(CircleShape).padding(vertical = 8.dp),
+                                    Modifier.weight(1f).fillMaxHeight().clip(HwShape.large).background(hw.fill).padding(horizontal = 4.dp, vertical = 8.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
                                 ) {
-                                    Text(clock(d.dep), style = HwType.subheadStrong.copy(fontFeatureSettings = "tnum"), color = hw.text)
+                                    Text(clockTime(d.dep), style = HwType.headline.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), color = hw.text, maxLines = 1)
                                     Text(
                                         if (many) Network.name(to) else if (d.dep - now() < 30_000) "now" else "${mins(d.dep - now())} min",
                                         style = HwType.caption,
                                         color = hw.sub,
-                                        maxLines = 1,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                                     )
                                 }
                             }

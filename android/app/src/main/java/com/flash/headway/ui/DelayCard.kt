@@ -284,7 +284,8 @@ private fun DelayPreviewRow(p: DelayPreview?, d: Int, tone: Color) {
     ) {
         when {
             p == null -> Text("No upcoming trains", style = HwType.footnote, color = hw.sub)
-            d == 0 -> {
+            // The line can be late even when the route itself has no delay set.
+            p.shown == p.timetabled -> {
                 PreviewCell("Next train", clock(p.shown), hw.text)
                 Text("On schedule", style = HwType.footnote, color = hw.sub)
             }

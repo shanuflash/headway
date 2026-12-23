@@ -135,6 +135,13 @@ import androidx.compose.material.icons.rounded.Commute
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.foundation.layout.RowScope
 
+/**
+ * What "Change train" on a followed trip offers: trains from [station] after [ready] in place of
+ * the [planned] one still to catch, and, for the train that's left ([boardedAt] at [left]), that
+ * it was missed or another one was taken. A train is only known to be missed once it's gone.
+ */
+data class ChangeTrain(val routeId: String, val station: String?, val ready: Long, val planned: Long?, val boardedAt: String?, val left: Long?)
+
 class RouteActions(
     val add: () -> Unit,
     val look: () -> Unit,
@@ -158,9 +165,8 @@ class RouteActions(
     /** "Already on board": route id, and the station boarded at (null: the route's start). */
     val onTheWay: (String, String?) -> Unit = { _, _ -> },
     /** The followed trip's next train was missed: take the backup (route id, backup). */
-    val missed: (String, RouteDeparture) -> Unit = { _, _ -> },
     /** Opens other trains from a station on a followed trip: route id, station, after. */
-    val otherTrains: (String, String, Long) -> Unit = { _, _, _ -> },
+    val changeTrain: (ChangeTrain) -> Unit,
     /** The update banner's button, and hiding it. */
     val update: () -> Unit = {},
     val dismissUpdate: () -> Unit = {},
@@ -230,7 +236,7 @@ fun LazyListScope.routesScreen(
 ) {
     item(key = "top", contentType = "top") {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            LargeTitle("Routes")
+            LargeTitle("Routes", action = { if (statuses?.isNotEmpty() == true) AddButton(actions.add) })
             SearchBarButton("Search stations", actions.look)
             // In this column a hidden banner takes no space (a lazy item would leave a gap).
             if (prefs.mockAt != null) MockBanner(now, prefs.mockOffset, actions.mockOff)
@@ -250,6 +256,24 @@ fun LazyListScope.routesScreen(
     // directions are saved as their own cards.
     val ids = statuses.mapTo(HashSet()) { it.route.id }
     items(statuses, key = { s -> if (reverseId(s.route.id) in ids) s.route.id else pairKey(s.route) }, contentType = { "card" }) { s -> Box(travelModifier()) { RouteCard(s, prefs, now, actions, isPreview = false) } }
+}
+
+/** Add a route: the station picker grows out of it. */
+@Composable
+private fun AddButton(onAdd: () -> Unit) {
+    val hw = LocalHw.current
+    val bounds = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
+    FilledTonalIconButton(
+        onClick = {
+            TapOrigin.rect = bounds[0]
+            onAdd()
+        },
+        modifier = Modifier.originOf { bounds[0] = it },
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = hw.tint, contentColor = hw.onTint),
+    ) {
+        Icon(Icons.Rounded.Add, contentDescription = "Add route")
+    }
 }
 
 /** CMRL advisories in force now (extended hours, holiday timings, disruptions). Tap for the announcement. */
@@ -299,14 +323,12 @@ private fun UpdateBanner(state: HeadwayViewModel.UpdateState?, onUpdate: () -> U
         is HeadwayViewModel.UpdateState.Failed -> Triple("Download failed", "Headway ${state.release.name}", "Retry")
     }
     Banner(Icons.Rounded.SystemUpdate, title, sub, hw.infoBg, hw.info) {
-        if (button != null) Button(onClick = onUpdate, shapes = ButtonDefaults.shapes()) { Text(button) }
-        if (state !is HeadwayViewModel.UpdateState.Downloading) {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = hw.info)) { Text("Dismiss") }
-        }
+        if (button != null) BannerAction(button, hw.info, onUpdate)
+        if (state !is HeadwayViewModel.UpdateState.Downloading) BannerClose(hw.info, onDismiss)
     }
 }
 
-/** A filled banner card in a container role, with actions underneath. */
+/** A one-row banner in a container role: what it is, and what to do about it at the end. */
 @Composable
 fun Banner(
     icon: ImageVector,
@@ -317,16 +339,29 @@ fun Banner(
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().clip(com.flash.headway.ui.theme.HwShape.largeIncreased).background(container).padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxWidth().clip(HwShape.large).background(container).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, null, tint = content, modifier = Modifier.padding(top = 2.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = HwType.headline.copy(fontWeight = FontWeight.Bold), color = content)
-            Text(body, style = HwType.subhead, color = content.copy(alpha = 0.9f))
-            if (actions != null) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = actions)
+        Icon(icon, null, tint = content, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+            Text(title, style = HwType.subheadStrong, color = content)
+            Text(body, style = HwType.footnote, color = content)
         }
+        actions?.invoke(this)
     }
+}
+
+/** A banner's text action, in its own colour. */
+@Composable
+private fun BannerAction(text: String, color: Color, onClick: () -> Unit) {
+    TextButton(onClick = onClick, shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = color)) {
+        Text(text, style = HwType.subheadStrong, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
+private fun BannerClose(color: Color, onClick: () -> Unit) {
+    IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Close, "Dismiss", tint = color, modifier = Modifier.size(20.dp)) }
 }
 
 /** After a UPI top-up: the money is paid in, but only the Airtel screen writes it to the card. */
@@ -339,23 +374,15 @@ fun LoadCardBanner(now: () -> Long) {
     if (!pending || hidden) return
     val hw = LocalHw.current
     Banner(Icons.Rounded.CreditCard, "Top-up pending", "Tap the card in Airtel to add the balance.", hw.tertiaryBg, hw.onTertiaryBg) {
-        Button(
-            onClick = {
-                TopUp.clearLoadPending(context)
-                hidden = true
-                TopUp.openAirtel(context)
-            },
-            shapes = ButtonDefaults.shapes(),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary, contentColor = MaterialTheme.colorScheme.onTertiary),
-        ) { Text("Open Airtel") }
-        TextButton(
-            onClick = {
-                TopUp.clearLoadPending(context)
-                hidden = true
-            },
-            shapes = ButtonDefaults.shapes(),
-            colors = ButtonDefaults.textButtonColors(contentColor = hw.onTertiaryBg),
-        ) { Text("Dismiss") }
+        BannerAction("Open Airtel", hw.onTertiaryBg) {
+            TopUp.clearLoadPending(context)
+            hidden = true
+            TopUp.openAirtel(context)
+        }
+        BannerClose(hw.onTertiaryBg) {
+            TopUp.clearLoadPending(context)
+            hidden = true
+        }
     }
 }
 
@@ -363,21 +390,9 @@ fun LoadCardBanner(now: () -> Long) {
 @Composable
 private fun MockBanner(now: () -> Long, offset: Long, onOff: () -> Unit) {
     val hw = LocalHw.current
-    Row(
-        Modifier.fillMaxWidth().clip(com.flash.headway.ui.theme.HwShape.largeIncreased).background(hw.warnBg).padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Icon(Icons.Rounded.Schedule, null, tint = hw.onWarnBg, modifier = Modifier.padding(top = 2.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            LiveText({ "Mock time · ${clock(now())}" }, HwType.headline.copy(fontWeight = FontWeight.Bold), hw.onWarnBg)
-            LiveText({ "Real time: ${clock(now() - offset)}" }, HwType.subhead, hw.onWarnBg)
-            Button(
-                onClick = onOff,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(containerColor = hw.warn, contentColor = hw.onWarn),
-                modifier = Modifier.padding(top = 10.dp),
-            ) { Text("Turn off") }
-        }
+    val t = now()
+    Banner(Icons.Rounded.Schedule, "Mock time · ${clock(t)}", "Real time: ${clock(t - offset)}", hw.warnBg, hw.onWarnBg) {
+        BannerAction("Turn off", hw.onWarnBg, onOff)
     }
 }
 
@@ -459,7 +474,7 @@ private fun RouteCard(s: RouteStatus, prefs: Prefs, now: () -> Long, actions: Ro
                 )
             }
             // Standard button group: countdown (a toggle that morphs squarer when on), reverse, options.
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!isPreview && !following && shownDep != null && s.plan == null) {
                     val on = prefs.reminder?.let { it.routeId == r.id && it.dep == shownDep.dep } == true
                     FilledIconToggleButton(
@@ -467,8 +482,8 @@ private fun RouteCard(s: RouteStatus, prefs: Prefs, now: () -> Long, actions: Ro
                         onCheckedChange = { actions.remind(s, shownDep.dep) },
                         shapes = IconButtonDefaults.toggleableShapes(),
                         colors = IconButtonDefaults.filledIconToggleButtonColors(
-                            containerColor = hw.selected,
-                            contentColor = hw.onSelected,
+                            containerColor = Color.Transparent,
+                            contentColor = hw.sub,
                             checkedContainerColor = hw.tint,
                             checkedContentColor = hw.onTint,
                         ),
@@ -515,7 +530,7 @@ private fun RouteCard(s: RouteStatus, prefs: Prefs, now: () -> Long, actions: Ro
                     colors = if (auto != null) {
                         IconButtonDefaults.filledTonalIconButtonColors(containerColor = hw.tint, contentColor = hw.onTint)
                     } else {
-                        IconButtonDefaults.filledTonalIconButtonColors(containerColor = hw.fill, contentColor = hw.sub)
+                        IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Transparent, contentColor = hw.sub)
                     },
                 ) {
                     Icon(Icons.Rounded.SwapVert, if (auto != null) "Reverse (automatic at ${minutesLabel(auto.at)})" else "Reverse")
@@ -551,10 +566,7 @@ private fun RouteCard(s: RouteStatus, prefs: Prefs, now: () -> Long, actions: Ro
             // On a trip with changes: count down to whatever's next, train by train.
             TripHero(
                 trip, prefs, r.id, now, actions.endTrip,
-                backup = s.tripBackup,
-                onMissed = { b -> actions.missed(r.id, b) },
-                onOther = { station, after -> actions.otherTrains(r.id, station, after) },
-                onAnother = { station -> actions.onTheWay(r.id, station) },
+                onChange = actions.changeTrain,
             )
             trip.legs?.let { legs ->
                 TripTimeline(legs, Modifier.padding(horizontal = 20.dp), now = now, walk = prefs.walk) { i, leg -> prefs.coachFor(r.id, if (i == 0) null else leg.from) }
@@ -654,22 +666,12 @@ private fun Hero(s: RouteStatus, d: RouteDeparture, i: Int, prefs: Prefs, now: (
         else -> null to false
     }
     val counting = prefs.reminder?.let { it.routeId == s.route.id && it.dep == d.dep } == true
-    val scheme = MaterialTheme.colorScheme
-    val panel by androidx.compose.animation.animateColorAsState(
-        when {
-            counting -> hw.fill2
-            warn -> hw.warnBg
-            else -> hw.fill
-        },
-        MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "panel",
-    )
+    // No panel of its own: the card is the only surface, the countdown stands on it by size.
     Column(
-        Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(com.flash.headway.ui.theme.HwShape.largeIncreased).background(panel)
-            .press(onClick = onToggle).padding(16.dp),
+        Modifier.padding(horizontal = 8.dp).fillMaxWidth().clip(HwShape.largeIncreased).press(scaleTo = 0.99f, onClick = onToggle).padding(horizontal = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (label != null) Text(label, style = HwType.subheadStrong, color = if (warn) hw.onWarnBg else hw.sub)
+        if (label != null) Text(label, style = HwType.subheadStrong, color = if (warn) hw.warn else hw.sub)
         // On a narrow screen or with large text, the arrival drops below instead of squeezing the clock.
         androidx.compose.foundation.layout.FlowRow(
             Modifier.fillMaxWidth(),
@@ -691,8 +693,8 @@ private fun Hero(s: RouteStatus, d: RouteDeparture, i: Int, prefs: Prefs, now: (
             }
             // What you'd glance for on the platform: when you get there.
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 8.dp)) {
-                Text(clock(d.arr), style = HwType.cardTitle.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold), color = if (warn) hw.onWarnBg else hw.text)
-                Text("arrive · ${span(d.arr - d.dep)}", style = HwType.footnote, color = if (warn) hw.onWarnBg else hw.sub)
+                Text(clock(d.arr), style = HwType.cardTitle.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Bold), color = hw.text)
+                Text("arrive · ${span(d.arr - d.dep)}", style = HwType.footnote, color = hw.sub)
             }
         }
         androidx.compose.animation.AnimatedVisibility(
@@ -893,11 +895,7 @@ private fun TripHero(
     routeId: String,
     now: () -> Long,
     onEnd: () -> Unit,
-    backup: RouteDeparture?,
-    onMissed: (RouteDeparture) -> Unit,
-    onOther: (station: String, after: Long) -> Unit,
-    /** Got on a different train than planned, at [station]: pick it and follow it from there. */
-    onAnother: (station: String) -> Unit,
+    onChange: (ChangeTrain) -> Unit,
 ) {
     val hw = LocalHw.current
     val legs = trip.legs ?: return
@@ -931,7 +929,7 @@ private fun TripHero(
         }
     }
     Column(
-        Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(HwShape.largeIncreased).background(hw.fill2).padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -940,33 +938,20 @@ private fun TripHero(
             FilledTonalIconButton(
                 onClick = onEnd,
                 shapes = IconButtonDefaults.shapes(),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = hw.fill, contentColor = hw.text),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Transparent, contentColor = hw.sub),
             ) {
                 Icon(Icons.Rounded.Close, contentDescription = "End trip")
             }
         }
         LiveCountdown(target, now, hw.text)
         lines.forEach { Text(it, style = HwType.subhead, color = hw.sub) }
-        // A train is only known to be missed once it's gone: while it's on its way, offer the
-        // next way on from where it was to be boarded. Other trains for the one still to catch.
         val riding = trip.ridingLeg(t)
         if (riding != null || leg != null) {
-            androidx.compose.foundation.layout.FlowRow(
-                Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                // Only trains that can be reached: still on the way, after arriving and walking over.
-                if (leg != null) {
-                    val ready = if (i > 0) maxOf(t, legs[i - 1].arr + changeMinutes(leg.from, prefs.walk) * MINUTE) else t
-                    TripPill("Other trains") { onOther(leg.from, ready) }
-                }
-                if (riding != null) TripPill("On another train") { onAnother(riding.from) }
-                if (riding != null && backup != null) TripPill("Missed the ${clock(riding.dep)}") { onMissed(backup) }
+            // Only trains that can be reached: still on the way, after arriving and walking over.
+            val ready = if (leg != null && i > 0) maxOf(t, legs[i - 1].arr + changeMinutes(leg.from, prefs.walk) * MINUTE) else t
+            Box(Modifier.padding(top = 8.dp)) {
+                TripPill("Change train") { onChange(ChangeTrain(routeId, leg?.from, ready, leg?.dep, riding?.from, riding?.dep)) }
             }
-        }
-        if (riding != null && backup != null) {
-            Text("Next after the ${clock(riding.dep)}: ${clock(backup.dep)}, arrives ${clock(backup.arr)}", style = HwType.footnote, color = hw.sub)
         }
     }
 }

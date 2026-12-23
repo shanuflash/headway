@@ -124,7 +124,7 @@ enum class Tab(val label: String, val on: androidx.compose.ui.graphics.vector.Im
     ROUTES("Routes", androidx.compose.material.icons.Icons.Rounded.Route, androidx.compose.material.icons.Icons.Outlined.Route),
     LINES("Lines", androidx.compose.material.icons.Icons.Rounded.LinearScale, androidx.compose.material.icons.Icons.Outlined.LinearScale),
     MAP("Map", androidx.compose.material.icons.Icons.Rounded.Map, androidx.compose.material.icons.Icons.Outlined.Map),
-    CARD("Metro card", androidx.compose.material.icons.Icons.Rounded.Contactless, androidx.compose.material.icons.Icons.Outlined.Contactless),
+    CARD("Card", androidx.compose.material.icons.Icons.Rounded.Contactless, androidx.compose.material.icons.Icons.Outlined.Contactless),
     SETTINGS("Settings", androidx.compose.material.icons.Icons.Rounded.Settings, androidx.compose.material.icons.Icons.Outlined.Settings),
 }
 
@@ -159,8 +159,8 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
     var stationFor by remember { mutableStateOf<String?>(null) }
     // A route whose trips already under way are listed, to follow the one the rider's on.
     var onTheWayFor by remember { mutableStateOf<Pair<String, String?>?>(null) }
-    // Other trains from a station on a followed trip: route id, station, after.
-    var optionsFor by remember { mutableStateOf<Triple<String, String, Long>?>(null) }
+    // A followed trip whose train is being changed.
+    var changeFor by remember { mutableStateOf<ChangeTrain?>(null) }
     val scope = rememberCoroutineScope()
     // The Lines tab: the station each card shows next trains at (by line), and the card picking one.
     var lineStations by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
@@ -206,7 +206,17 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
     }
 
     // Back from any other tab returns to Routes before leaving the app.
-    BackHandler(enabled = tab != Tab.ROUTES) { tab = Tab.ROUTES }
+    val backBy = remember { androidx.compose.animation.core.Animatable(0f) }
+    val backSpec = androidx.compose.material3.MaterialTheme.motionScheme.fastSpatialSpec<Float>()
+    androidx.activity.compose.PredictiveBackHandler(enabled = tab != Tab.ROUTES) { progress ->
+        try {
+            progress.collect { backBy.snapTo(it.progress) }
+            tab = Tab.ROUTES
+        } finally {
+            // Committed or let go: spring back to full size either way.
+            scope.launch { backBy.animateTo(0f, backSpec) }
+        }
+    }
     // Back closes a quick look before it leaves the app. (Sheets, composed later, go first.)
     BackHandler(enabled = tab == Tab.ROUTES && previewStatus != null) { vm.closePreview() }
 
@@ -231,7 +241,15 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
         }
     }
 
-    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    /** A snackbar, replacing any showing; [undo] adds an Undo action. */
+    fun toast(text: String, undo: (() -> Unit)? = null) {
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(text, actionLabel = if (undo != null) "Undo" else null, duration = androidx.compose.material3.SnackbarDuration.Short)
+            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) undo?.invoke()
+        }
+    }
 
     fun remind(s: RouteStatus, dep: Long) {
         if (s.isPreview) {
@@ -248,11 +266,26 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
 
     Box(Modifier.fillMaxSize().background(hw.bg)) {
         val effects = androidx.compose.material3.MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        val slide = androidx.compose.material3.MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
         val fastEffects = androidx.compose.material3.MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
         AnimatedContent(
             targetState = screen,
-            // Fade through between top-level destinations (M3).
-            transitionSpec = { (fadeIn(effects) + androidx.compose.animation.scaleIn(effects, initialScale = 0.96f)) togetherWith fadeOut(fastEffects) },
+            // Shared axis: the new screen springs in from the side its tab is on, the old one gives way.
+            transitionSpec = {
+                val dir = if (Tab.valueOf(targetState).ordinal > Tab.valueOf(initialState).ordinal) 1 else -1
+                (androidx.compose.animation.slideInHorizontally(slide) { dir * it / 6 } + fadeIn(effects)) togetherWith
+                    (androidx.compose.animation.slideOutHorizontally(slide) { -dir * it / 6 } + fadeOut(fastEffects))
+            },
+            modifier = Modifier.graphicsLayer {
+                // Following the back gesture: the screen shrinks and rounds away under the finger.
+                val p = backBy.value
+                scaleX = 1f - 0.1f * p
+                scaleY = 1f - 0.1f * p
+                shape = androidx.compose.foundation.shape.RoundedCornerShape((28 * p).dp)
+                clip = p > 0f
+            },
             label = "screens",
         ) { key ->
             screens.SaveableStateProvider(key) {
@@ -284,24 +317,19 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
                             trainDelay = { id, at, type, legs -> trainDelayFor = TrainDelayTarget(id, at, type, legs) },
                             swapPreview = vm::swapPreview,
                             endTrip = {
+                                val ended = prefs.trip
                                 vm.endTrip()
-                                toast("Trip ended")
+                                toast("Trip ended", undo = ended?.let { { vm.resumeTrip(it) } })
                             },
                             onTheWay = { id, station -> onTheWayFor = id to station },
                             update = vm::startUpdate,
                             dismissUpdate = vm::dismissUpdate,
-                            missed = { id, backup ->
-                                prefs.routes.firstOrNull { it.id == id }?.let { route ->
-                                    vm.switchTrip(route, backup)
-                                    toast("Switched to ${clock(backup.dep)}")
-                                }
-                            },
-                            otherTrains = { id, station, after -> optionsFor = Triple(id, station, after) },
+                            changeTrain = { changeFor = it },
                         ),
                     )
                 }
             } else if (key == Tab.MAP.name) {
-                // Edge to edge, behind the floating bar.
+                // Edge to edge, up to the navigation bar.
                 MapScreen(onStation = { stationFor = it })
             } else ScreenColumn {
                 when (key) {
@@ -324,6 +352,7 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
                             lastWarn = vm::setLastWarn,
                             walk = vm::setWalk,
                             theme = vm::setTheme,
+                            wallpaper = vm::setWallpaper,
                             mock = vm::setMock,
                             allowNotifications = {
                                 if (Build.VERSION.SDK_INT >= 33) {
@@ -349,18 +378,10 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
             }
         }
 
-        Dock(
-            tab = tab,
-            onTab = { tab = it },
-            showFab = tab == Tab.ROUTES && prefs.routes.isNotEmpty(),
-            onAdd = { picker = Picker.ADD },
-            // The page fades out behind the bar, so rows don't show through the gaps around it.
-            modifier = Modifier.align(Alignment.BottomCenter).then(
-                if (tab == Tab.MAP) Modifier else Modifier.background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(0f to hw.bg.copy(alpha = 0f), 0.35f to hw.bg.copy(alpha = 0.9f), 1f to hw.bg),
-                ),
-            ).padding(top = 24.dp),
-        )
+            androidx.compose.material3.SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        }
+        NavBar(tab) { tab = it }
+        }
 
         picker?.let { mode ->
             RoutePicker(
@@ -427,19 +448,24 @@ fun HeadwayApp(vm: HeadwayViewModel, prefs: Prefs, openRoute: String?, onRouteOp
             )
         }
 
-        optionsFor?.let { (id, station, after) ->
-            val route = prefs.routes.firstOrNull { it.id == id }
+        changeFor?.let { c ->
+            val route = prefs.routes.firstOrNull { it.id == c.routeId }
             if (route == null) {
-                LaunchedEffect(id) { optionsFor = null }
+                LaunchedEffect(c) { changeFor = null }
             } else {
-                TrainOptionsSheet(
-                    station = station,
-                    options = produceState<List<RouteDeparture>?>(null, id, station, after) { value = vm.optionsFrom(route, station, after) }.value,
+                ChangeTrainSheet(
+                    station = c.station,
+                    options = produceState<List<RouteDeparture>?>(null, c) {
+                        value = c.station?.let { st -> vm.optionsFrom(route, st, c.ready).filter { it.dep != c.planned } }
+                    }.value,
                     onPick = { d ->
                         vm.switchTrip(route, d)
                         toast("Switched to ${clock(d.dep)}")
                     },
-                    onDismiss = { optionsFor = null },
+                    missed = c.left,
+                    backup = remember(c) { statuses?.firstOrNull { it.route.id == c.routeId }?.tripBackup },
+                    onAnother = c.boardedAt?.let { at -> { onTheWayFor = c.routeId to at } },
+                    onDismiss = { changeFor = null },
                 )
             }
         }
@@ -578,9 +604,7 @@ private fun ScreenLazy(state: LazyListState, content: LazyListScope.() -> Unit) 
                 .widthIn(max = 560.dp)
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars),
-            contentPadding = WindowInsets.navigationBars.asPaddingValues().let { nav ->
-                PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = nav.calculateBottomPadding() + 132.dp)
-            },
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
@@ -600,9 +624,7 @@ private fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) {
                 .verticalScroll(remember { androidx.compose.foundation.ScrollState(0) })
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(horizontal = 16.dp)
-                .padding(top = 14.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 132.dp),
+                .padding(top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
@@ -611,138 +633,39 @@ private fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) {
 }
 
 /**
- * The floating navigation bar (M3 Expressive floating toolbar: a 64dp pill, 16dp from the edges)
- * with the add-route FAB riding beside it on Routes.
- *
- * Expressive motion: one active indicator travels between destinations on the spatial spring, its
- * leading edge on the fast (bouncier) spring and its trailing edge on the default one, so it
- * stretches as it moves and settles with a little overshoot. The FAB grows and shrinks its own
- * width, so the bar eases into the space instead of jumping.
+ * The M3 navigation bar: labelled destinations on their own surface, so nothing on a screen ever
+ * sits under it. The current one's icon fills and pops as it's picked.
  */
 @Composable
-private fun Dock(tab: Tab, onTab: (Tab) -> Unit, showFab: Boolean, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+private fun NavBar(tab: Tab, onTab: (Tab) -> Unit) {
     val hw = LocalHw.current
-    val motion = androidx.compose.material3.MaterialTheme.motionScheme
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    Row(
-        modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Where each destination sits in the bar, so the indicator can travel to it.
-        val itemX = remember { androidx.compose.runtime.mutableStateMapOf<Tab, Float>() }
-        Box(
-            Modifier
-                .weight(1f)
-                .height(androidx.compose.material3.FloatingToolbarDefaults.ContainerSize)
-                .shadow(6.dp, androidx.compose.foundation.shape.CircleShape)
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .background(hw.card)
-                .padding(horizontal = 6.dp),
-        ) {
-            val x = itemX[tab]
-            if (x != null) {
-                // Direction of travel, fixed when the tab changes (not re-read every frame).
-                val last = remember { arrayOf(tab) }
-                val right = remember(tab) { (tab.ordinal >= last[0].ordinal).also { last[0] = tab } }
-                val lead = motion.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
-                val trail = motion.defaultSpatialSpec<androidx.compose.ui.unit.Dp>()
-                val target = with(density) { x.toDp() }
-                val start by androidx.compose.animation.core.animateDpAsState(target, if (right) trail else lead, label = "indStart")
-                val end by androidx.compose.animation.core.animateDpAsState(target + NavItemSize, if (right) lead else trail, label = "indEnd")
-                Box(
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = start)
-                        .size(width = (end - start).coerceAtLeast(NavItemSize * 0.6f), height = NavItemSize)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(hw.selected),
-                )
-            }
-            Row(
-                Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Tab.entries.forEach { t ->
-                    NavItem(t, t == tab, Modifier.onPlaced { itemX[t] = it.positionInParent().x }) { onTab(t) }
+    androidx.compose.material3.ShortNavigationBar(containerColor = hw.card) {
+        Tab.entries.forEach { t ->
+            val selected = t == tab
+            // Squash, then spring back past full size.
+            val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+            LaunchedEffect(selected) {
+                if (selected) {
+                    pop.snapTo(0.82f)
+                    pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 700f))
                 }
             }
-        }
-        androidx.compose.animation.AnimatedVisibility(
-            visible = showFab,
-            enter = androidx.compose.animation.expandHorizontally(motion.defaultSpatialSpec(), expandFrom = Alignment.Start) +
-                androidx.compose.animation.scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
-            exit = androidx.compose.animation.shrinkHorizontally(motion.defaultSpatialSpec(), shrinkTowards = Alignment.Start) +
-                androidx.compose.animation.scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-        ) {
-            // The gap travels with the FAB, so nothing is left behind when it goes.
-            Row {
-                Spacer(Modifier.width(12.dp))
-                val fabBounds = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
-                androidx.compose.material3.FloatingActionButton(
-                    onClick = {
-                        TapOrigin.rect = fabBounds[0]
-                        onAdd()
-                    },
-                    modifier = Modifier.size(androidx.compose.material3.FloatingToolbarDefaults.ContainerSize).originOf { fabBounds[0] = it },
-                    shape = HwShape.largeIncreased,
-                    containerColor = hw.tint,
-                    contentColor = hw.onTint,
-                ) {
-                    androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Add, contentDescription = "Add route", modifier = Modifier.size(28.dp))
-                }
-            }
-        }
-    }
-}
-
-private val NavItemSize = 52.dp
-
-/** One destination: icon only (named for TalkBack), filled when current, with a pop as it's picked. */
-@Composable
-private fun NavItem(t: Tab, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val hw = LocalHw.current
-    val fg by androidx.compose.animation.animateColorAsState(
-        if (selected) hw.onSelected else hw.sub,
-        androidx.compose.material3.MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "navFg",
-    )
-    // Squash, then spring back past full size: the expressive "pop" on selection.
-    val pop = remember { androidx.compose.animation.core.Animatable(1f) }
-    LaunchedEffect(selected) {
-        if (selected) {
-            pop.snapTo(0.82f)
-            pop.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 700f))
-        }
-    }
-    Box(
-        modifier
-            .size(NavItemSize)
-            .clip(androidx.compose.foundation.shape.CircleShape)
-            .selectable(
+            androidx.compose.material3.ShortNavigationBarItem(
                 selected = selected,
-                onClick = onClick,
-                role = androidx.compose.ui.semantics.Role.Tab,
-                interactionSource = null,
-                indication = androidx.compose.material3.ripple(),
+                onClick = { onTab(t) },
+                icon = {
+                    androidx.compose.material3.Icon(
+                        if (selected) t.on else t.off,
+                        contentDescription = null,
+                        modifier = Modifier.graphicsLayer { scaleX = pop.value; scaleY = pop.value },
+                    )
+                },
+                label = { androidx.compose.material3.Text(t.label, maxLines = 1, softWrap = false) },
             )
-            .semantics { contentDescription = t.label },
-        contentAlignment = Alignment.Center,
-    ) {
-        androidx.compose.material3.Icon(
-            if (selected) t.on else t.off,
-            contentDescription = null,
-            tint = fg,
-            modifier = Modifier.graphicsLayer {
-                scaleX = pop.value
-                scaleY = pop.value
-            },
-        )
+        }
     }
 }
+
 
 
 /** The train whose own delay is being set: its route, timetabled departure, kind of day and legs. */

@@ -30,8 +30,8 @@ import com.flash.headway.R
 import com.flash.headway.data.Line
 
 /*
- * Material 3 Expressive theme. On Android 12+ the scheme comes from the wallpaper (dynamic color);
- * before that it is the scheme the web app uses, generated with material-color-utilities from the
+ * Material 3 Expressive theme. The scheme is the one the web app uses, or the wallpaper's (dynamic
+ * color, Android 12+) when turned on in Settings. Headway's own is generated with material-color-utilities from the
  * brand blue #0b63ce (2025 spec: Vibrant accents on TonalSpot neutrals).
  *
  * The line colours and the amber "last trains" warning are fixed semantic colours on purpose: a
@@ -318,7 +318,7 @@ object HwType {
     val caption = s(11, 16, 500, 0.5)
     /** label-medium. */
     val tab = s(12, 16, 500, 0.5)
-    val big = TextStyle(fontFamily = SansFlexRounded, fontSize = 88.sp, lineHeight = 88.sp, fontWeight = FontWeight.Bold, letterSpacing = (-3).sp, lineHeightStyle = trim)
+    val big = TextStyle(fontFamily = SansFlexRounded, fontSize = 88.sp, lineHeight = 78.sp, fontWeight = FontWeight.Bold, letterSpacing = (-3).sp, lineHeightStyle = trim)
     val bigClock = TextStyle(fontFamily = SansFlexRounded, fontSize = 64.sp, lineHeight = 72.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp, lineHeightStyle = trim)
     val bigUnit = s(24, 32, 600)
 }
@@ -346,11 +346,11 @@ private val AppShapes = Shapes(
 )
 
 @Composable
-fun HeadwayTheme(dark: Boolean, content: @Composable () -> Unit) {
+fun HeadwayTheme(dark: Boolean, wallpaper: Boolean = false, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val scheme = remember(dark) {
+    val scheme = remember(dark, wallpaper) {
         when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             dark -> BrandDark
             else -> BrandLight
         }

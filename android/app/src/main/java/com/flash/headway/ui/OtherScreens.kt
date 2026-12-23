@@ -300,10 +300,7 @@ fun LineDelaySheet(title: String, value: Int, onChange: (Int) -> Unit, onDismiss
             Modifier.padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Delay", style = HwType.headline, color = hw.text)
-                Text(title, style = HwType.footnote, color = hw.sub)
-            }
+            SheetHeader("Delay", title, Modifier.padding(horizontal = 8.dp))
             Column(
                 Modifier.fillMaxWidth().clip(CardShape).background(hw.card).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -355,6 +352,7 @@ class SettingsActions(
     val lastWarn: (Boolean) -> Unit,
     val walk: (WalkSpeed) -> Unit,
     val theme: (ThemeMode) -> Unit,
+    val wallpaper: (Boolean) -> Unit,
     val mock: (Int?) -> Unit,
     val allowNotifications: () -> Unit,
     val openTimetable: () -> Unit,
@@ -431,6 +429,12 @@ fun ColumnScope.SettingsScreen(
             selected = prefs.theme,
             onSelect = actions.theme,
         )
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Wallpaper colours", style = HwType.body, color = hw.text, modifier = Modifier.weight(1f))
+                HwSwitch(prefs.wallpaper, actions.wallpaper, "Wallpaper colours")
+            }
+        }
     }
 
     SectionTitle("About")
@@ -639,10 +643,7 @@ fun LineStationSheet(title: String, route: RouteId, selected: String, onPick: (S
     val hw = LocalHw.current
     val stations = remember(route) { Network.routes.getValue(route).fwd.map { it.first } }
     HwSheet(onDismiss = onDismiss) { close ->
-        Column(Modifier.align(Alignment.CenterHorizontally).padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Departures from", style = HwType.headline, color = hw.text)
-            Text(title, style = HwType.footnote, color = hw.sub)
-        }
+        SheetHeader("Departures from", title)
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 20.dp),
         ) {
